@@ -92,3 +92,15 @@ body main,body main:has(#studio){width:100%;padding:20px 14px max(60px,env(safe-
  #studio .bar [data-tool]:not([data-tool=erase]){min-width:0;height:44px;padding:0 2px;line-height:1.1;font-size:13px}
 }
 @media(max-height:570px) and (max-width:900px){#studio,#page .inkBar{position:relative;top:auto}}
+#plumMobileStrip{display:none}
+@media(max-width:900px){
+ #plumMobileStrip{display:flex;align-items:stretch;align-self:flex-start;flex:none;margin:calc(6px + env(safe-area-inset-top)) 0 3px max(10px,env(safe-area-inset-left));border:1px solid #e5d4df;background:#fffaf1;border-radius:13px;box-shadow:0 2px 7px #4420390c;overflow:hidden}
+ #plumMobileStrip #edgeMenu,#plumRequirements{position:static;display:flex;align-items:center;justify-content:center;width:auto;height:44px;min-height:44px;margin:0;padding:0 12px;border:none;box-shadow:none;border-radius:0;gap:5px;cursor:pointer}
+ #plumMobileStrip #edgeMenu{flex-direction:column;gap:3px;background:#602d55;color:#fff8e9}
+ #plumMobileStrip strong{font:700 13px/1 Georgia,serif;letter-spacing:1px}
+ #plumMobileStrip #edgeMenu small{display:block;padding:0;margin:0;font:600 9px/1 system-ui;letter-spacing:2px;color:#f5dfea}
+ #plumRequirements{background:#fffaf1;color:#542544;font:600 12px system-ui}
+ #plumRequirements span{font:20px/1 Georgia;margin-left:2px}
+ #plumMobileStrip button:focus-visible{outline:2px solid #c08a41;outline-offset:-3px}
+ #plumRequirements:active{background:#f4e6ee}
+}
