@@ -1,0 +1,44 @@
+#acDesk{max-width:1080px;margin:auto;padding:28px 16px 70px;font:15px/1.55 system-ui;color:#352837;font-variant-numeric:tabular-nums}
+#acDesk small{font-size:11px;font-weight:750;letter-spacing:2px;color:#825178}
+#acDesk h1{font: bold 36px Georgia;margin:8px 0 20px}
+#acDesk h2{font: bold 21px Georgia;color:#653056;margin:0 0 14px}
+#acDesk :is(.acTabs,.acBar){display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+#acDesk .acBar{justify-content:space-between;gap:12px}
+#acDesk :is(button,select,summary){cursor:pointer;font:600 14px system-ui;color:#67335a;background:#fffdf9;border:1px solid #dfd5d7;padding:10px 12px;border-radius:10px;max-width:100%}
+#acDesk button:hover{background:#f6e6ef}
+#acDesk button[aria-pressed=true]{background:#642d57;color:white}
+#acDesk .acLink{border:0;background:transparent;text-align:left;padding:3px 0;white-space:normal;overflow-wrap:anywhere}
+#acDesk .acLink:hover{text-decoration:underline}
+#acDesk :is(label,p){font-size:14px;color:#655964}
+#acDesk .acTip{background:#e4f2eb;border-left:4px solid #397560;border-radius:6px;color:#234f42;padding:15px 18px;margin:16px 0}
+#acDesk .acScroll{overflow:auto;background:white;border:1px solid #dfd5d7;border-radius:12px;margin:16px 0}
+#acDesk table{width:100%;border-collapse:collapse;font-size:14px;color:#352837}
+#acDesk :is(td,th){text-align:left;border-bottom:1px solid #eae4df;padding:10px 12px}
+#acDesk thead{background:#503049;color:white}
+#acDesk .acGroup{background:#f5eaf1;color:#643059}
+#acDesk .acAmounts :is(td,thead th):nth-last-child(-n+2){text-align:right;font-weight:650}
+#acDesk .acAmounts td:nth-last-child(2){color:#146451}
+#acDesk :is(.acTotal,.acT) tbody tr:last-child{background:#e3f2e9;font-weight:bold;border-top:3px double #476957}
+#acDesk .acGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;margin:18px 0}
+#acDesk article{min-width:0;background:#fffefa;border:1px solid #e6d9d4;padding:20px;border-radius:16px;margin:14px 0}
+#acDesk .acGrid article{margin:0}
+#acDesk .acT :is(td,th){width:50%;padding:9px}
+#acDesk .acT :is(td,th):first-child{border-right:2px solid #503049}
+#acDesk .acItem{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+#acDesk mark{background:#ffedac;padding:3px 6px;border-radius:4px}
+#acStory{display:block;width:100%;box-sizing:border-box;margin:16px 0;padding:16px;background:#fffefa;color:#352837;border:1px solid #c9baca;border-radius:12px;font:16px/1.7 system-ui;resize:vertical}
+#acDesk h2{overflow-wrap:anywhere}
+#acReview button{margin-top:10px}
+#acCorrection{width:min(92vw,620px);color:#352837;background:#fffaf4;border:0;border-radius:16px;padding:20px;box-sizing:border-box}
+#acCorrection::backdrop{background:#32213777}
+#acCorrection .jRow{display:flex;gap:5px;flex-wrap:wrap}
+#acCorrection input{background:white;color:#352837;border:1px solid #ccc;border-radius:8px;padding:8px}
+@media(max-width:680px){#acDesk{padding:12px 0 80px}#acDesk article{padding:12px}#acDesk .acGrid{display:block}#acDesk .acGrid article{margin:12px 0}#acDesk .acBar label{min-width:0;width:100%}#acDesk .acBar select{display:block;width:100%}#acDesk .acTabs button{font-size:13px;padding:8px}#acDesk .acAmounts{min-width:440px}#acDesk .acTotal{min-width:290px}#acDesk :is(th,td){padding:7px}}
+
+#acDesk [contenteditable=plaintext-only]{background:#ffedac;outline:1px dashed #986633}
+#acDesk #acStatus{display:block;margin:6px 0;color:#694262}
+#acDesk .acGroup button{margin-left:10px;padding:5px 10px}
+#acDesk .acItem button:not(.acLink){padding:3px 6px;font-size:12px}
+#acDesk #acStory{margin-bottom:0;min-height:280px}
+#acDesk #acReview h2{font:600 17px system-ui}
+#acDesk #acReview article{border-left:4px solid #7c5472}

@@ -10,12 +10,12 @@ for(const [key,names] of Object.entries({
 }))for(const name of names.split('|'))types[name]=key
 const number=s=>Math.round((Number(String(s).replace(/[, ]/g,''))+Number.EPSILON)*100)
 const split=raw=>raw.replace(/\r/g,'').replace(/(^|[\n;]|\.\s+)\s*\d+[.)]\s+(?=[A-Za-z])/g,'$1').replace(/([;.\n])\s*(?:and\s+)?(?=[a-z])/gi,'$1 ').replace(/([^\d])\.(?=\s|$)|(\d)\.(?=\s|$)/g,'$1$2;').split(/[\n;]+|(?:,\s*|\s+(?:and\s+)?then\s+|\s+and\s+)(?=(?:he |she |they |the business |we )?(?:bought|sold|paid|purchased|withdrew|received|deposited|returned|borrowed|invested|introduced|made a|provided|earned|incurred|charged|took out)\b)/i).map(t=>t.replace(/^\s*(?:[-•*]|\d+[)])\s*/,'').trim()).filter(Boolean)
-function analyze(raw,manual={},currency='$'){
+function analyze(raw,manual={},currency='$',strict=false){
  const kind=/\b(partnership|partners)\b/i.test(raw)?'Partnership':/\b(ltd|limited|plc|company|corporation|share capital)\b/i.test(raw)?'Company':'Sole trader'
  const symbol=raw.match(/[£$€₹]/)?.[0]||(/\b(?:pkr|rs)\b/i.test(raw)?'Rs ':currency)
  const fmt=n=>(n<0?'−':'')+symbol+(Math.abs(n)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
  const bal={},rows=[],issues=[],taxRates=new Set(),terms=[]
- const lines=split(raw), perpetual=/\b(?:cost of goods sold|costing|cost of sales|at a cost of|cost price|original cost)\b/i.test(raw)&&!/(?:closing|end)\s+(?:inventory|stock)/i.test(raw), capital=kind==='Company'?'Share capital':'Capital',draw=kind==='Company'?'Dividends':'Drawings'
+ const lines=split(strict?raw.replace(/\b([A-Z])\.\s+(?=[A-Z][a-z])/g,'$1 '):raw), perpetual=/\b(?:cost of goods sold|costing|cost of sales|at a cost of|cost price|original cost)\b/i.test(raw)&&!/(?:closing|end)\s+(?:inventory|stock)/i.test(raw), capital=kind==='Company'?'Share capital':'Capital',draw=kind==='Company'?'Dividends':'Drawings'
  const sum=type=>Object.keys(bal).reduce((n,a)=>n+(types[a]===type?bal[a]:0),0)
  const holdStock=!perpetual&&!/closing (?:stock|inventory)|inventory at (?:the )?end|sold|\bsales?\b(?! tax)|resold|cost of goods/i.test(raw)
  const state=()=>{
@@ -35,7 +35,7 @@ function analyze(raw,manual={},currency='$'){
  for(const [idx,desc] of lines.entries()){
  const id=idx+1
  const date=desc.match(/^(?:on\s+)?(\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s+\d{4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?|\d{4}-\d\d-\d\d|\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?|day\s+\d+)\b/i)?.[0]||''
- const s=desc.slice(date.length).toLowerCase().replace(/^(\d+)\s*[:.)-]\s*/,'').replace(/[–—]/g,' ').replace(/(\d)[,](?=\d{3}\b)/g,'$1')
+ const s=(strict?desc.replace(/\b(?:without|no) (?:a |any )?(?:(?:trade|settlement|cash) )?discounts?\b/gi,'').replace(/\b(?:per cent|percent)\b/gi,'%').replace(/\b(?:early settlement|prompt settlement) discount/gi,'settlement discount'):desc).slice(date.length).toLowerCase().replace(/^(\d+)\s*[:.)-]\s*/,'').replace(/[–—]/g,' ').replace(/(\d)[,](?=\d{3}\b)/g,'$1')
  const row={id,desc,date,ref:(date?date+' · ':'')+'T'+id,entries:[],notes:[],before:state(),why:''}
  rows.push(row)
  const warn=t=>row.notes.push(t)
@@ -59,7 +59,7 @@ function analyze(raw,manual={},currency='$'){
  const sales=has(/\bsold\b|\bsales?\b(?! tax)|invoiced (?:a |the )?customer|services? (?:provided|rendered)|provided .*services?/)
  const purchase=has(/bought|purchas|acquired|supplies? from/)
  const returns=has(/return(?:ed|s)?\b|credit note/)
- const expected=has(/expected|expects|likely to take|will take/)&&!has(/not expect|unlikely|not (?:be )?taken|not likely|expects? .*not to/)
+ const expected=!(strict&&has(/expect[^.;]*(?:late\b|after the|miss|not (?:to |be )?take|pay in full)|will not take|won't take/))&&has(/expected|expects|likely to take|will take/)&&!has(/not expect|unlikely|not (?:be )?taken|not likely|expects? .*not to/)
  const paid=has(/\bpaid\b|paying|settled|payment to|received|collected|receipt from/)
  const receipting=has(/customer|debtor|received|receivable|collection|collected/)
  if(!n&&paid&&settlement){
@@ -75,6 +75,20 @@ function analyze(raw,manual={},currency='$'){
  const m=manual[idx]
  for(const [a,v] of m)if(types[a])post(a,v)
  row.why='Your reviewed journal entry.'
+  }else if(strict&&has(/discount/)&&has(/(?:without|no|zero) .*discount|\b(?:less|after) discounts? already|net of trade discount/)){
+ review('Give the original price and the discount, or enter only the final price.')
+ }else if(strict&&has(/discount/)&&!trade&&!settlement&&!at(/(?:trade |cash |settlement |prompt payment )discount/)&&!(paid&&nums.length===2)){
+ review('Give a trade or settlement discount with a rate or amount.')
+ }else if(strict&&has(/discount/)&&!has(/trade discount|cash discount|settlement discount|prompt payment discount|early payment discount/)&&!paid){
+ review('Specify trade discount or settlement discount.')
+ }else if(strict&&trade&&(!sales&&!purchase||returns)){
+ review('Specify the net return or settlement amount separately from the invoice.')
+ }else if(strict&&has(/discount/)&&!sales&&!purchase&&!paid){
+ review('Include the discount on the line for the sale, purchase or payment.')
+ }else if(strict&&sales&&has(/(?:cash|settlement|prompt payment|early payment) discount/)&&!has(/expect|likely|will take|will not take/)){
+ review('State whether you expect the customer to take the settlement discount.')
+ }else if(strict&&has(/full settlement|settled in full|in settlement/)&&!has(/discount/)&&nums.length>1){
+ review('The amounts differ. State the discount explicitly or enter the journal manually.')
  }else if(has(/(?:no entry|ordered|purchase order|quotation|order placed|placed an order|quote requested|signed a contract)/)&&!has(/paid|deposit|delivered|received/)){
  row.info=true;row.why='An order or quote alone does not establish a recorded transaction.'
  }else if(!n&&has(/(?:vat|sales tax|gst)/)&&vat&&!sales&&!purchase){
@@ -185,24 +199,29 @@ function analyze(raw,manual={},currency='$'){
  const outstanding=Math.abs(bal[ledger]||0)
  const full=has(/full settlement|settled in full|in settlement/)
  const fixed=at(/(?:cash |settlement |prompt payment )?discount/)||(has(/discount/)&&nums.length===2?nums[1]:0)
- const discount=settlement?price((has(/after|net of/)&&outstanding)?outstanding:(has(/after|net of/)&&settlement<100?n*100/(100-settlement):n),settlement):fixed||(full&&nums[1]>n?nums[1]-n:0)
+ const discount=settlement?price((has(/after|net of/)&&outstanding)?outstanding:(has(/after|net of/)&&settlement<100?n*100/(100-settlement):n),settlement):fixed||(!strict&&full&&nums[1]>n?nums[1]-n:0)
  if(full&&nums[1]&&nums[1]<n&&!fixed){review('Specify the net amount paid first, followed by the gross balance settled.')}
  const paidNet=nums.length>0&&(full||has(/after|net of|plus .*discount|discount (?:allowed|received)/)||n+discount===outstanding)
  const actual=discount&&!paidNet?n-discount:n
  const expectedTerm=recv&&terms.find(t=>t.gross===outstanding&&(actual===t.gross||actual===t.gross+t.discount))
+ 
  const clear=expectedTerm?expectedTerm.gross:actual+discount
- if(row.error||actual<=0)review('Check the gross balance and settlement amount.')
+ if(strict&&full&&outstanding&&outstanding!==clear)review('Payment does not clear the control balance. Check the discount or review the journal.')
+ else if(row.error||actual<=0)review('Check the gross balance and settlement amount.')
  else if(nums.length>1&&!discount)review('Specify the payment and discount separately.')
  else if(!outstanding&&!has(/customer|supplier|payable|debtor|creditor|receivable/))review('Specify the account or reason for payment.')
  else{
+ if(strict&&expectedTerm)terms.splice(terms.indexOf(expectedTerm),1)
  post(money,recv?actual:-actual);post(ledger,recv?-clear:clear);post(recv?'Sales':'Discounts received',(recv?1:-1)*(clear-actual))
  row.why=recv?'Clear the receivable. Any difference from expected discount adjusts revenue.':'Clear the payable. Discounts taken reduce expense via Discounts received.'
+ if(strict&&!discount&&!expectedTerm)row.why=recv?'Reduce the receivable by the amount collected.':'Reduce the payable by the amount paid.'
  if(discount)warn('Assumed '+fmt(actual)+' paid against '+fmt(clear)+'. No separate tax change assumed.')
  }
  }else if(isIncome&&has(/commission|rent|interest|income|earned|fees/))pair(money,has(/rent/)?'Rental income':has(/interest/)?'Interest income':has(/commission/)?'Commission income':'Other income',n,'Income earned increases profit.')
  else review('No reliable rule matched. Review the description or post it manually.')
  }catch{review('Unable to interpret this line. Check its amounts.')}
  const dr=row.entries.filter(e=>e.n>0).reduce((t,e)=>t+e.n,0),cr=row.entries.filter(e=>e.n<0).reduce((t,e)=>t-e.n,0)
+ if(strict&&!manual[idx]&&!row.error&&has(/discount/)&&!row.notes.some(note=>/discount|paid against/i.test(note)))review('Discount not applied. Check the terms or enter the journal manually.')
  if(!row.info&&!row.error&&(!dr||dr!==cr||!Number.isSafeInteger(dr)||!Number.isSafeInteger(cr)))review('A balanced entry with valid, non-zero amounts is required.')
  if(row.error)issues.push('T'+id+' · '+row.error)
  for(const e of row.entries)bal[e.a]=(bal[e.a]||0)+e.n
