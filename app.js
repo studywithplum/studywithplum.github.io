@@ -73,13 +73,14 @@ function library(where='home'){
  <div class="row"><h2>${where==='home'?'Notebooks':where==='star'?'Starred':'Trash'}</h2><span class="muted" id="total"></span>${where==='trash'?'<button id="emptyBin" class="danger">Empty Trash</button>':''}</div><div id="list"></div>${where==='home'?offlineShelf():''}`)
  $('#search').oninput=renderList
  if($('#emptyBin')){
-  $('#emptyBin').disabled=!books.some(b=>b.deleted)
+  $('#emptyBin').disabled=!binRows().length
   $('#emptyBin').onclick=emptyPlumTrash
  }
  renderList()
 }
 function renderList(){
  const query=$('#search').value.toLowerCase()
+ if(route==="trash")return renderBin(query)
  const matches=books.filter(b=>(route==='trash'?b.deleted:!b.deleted&&(route!=='star'||b.star))&&[b.title,b.source,b.pad,...b.lessons.map(l=>l.title)].join(' ').toLowerCase().includes(query))
  $('#total').textContent=matches.length+' saved'
  $('#list').innerHTML=matches.map(notebookTile).join('')||'<p class="muted">No matching notebooks.</p>'
@@ -432,23 +433,5 @@ function showSlip(mode='manual'){
  box.querySelector('#saveSlip').onclick=()=>commit(false)
  if(old)box.querySelector('#clearSlip').onclick=()=>commit(true)
 }
-function emptyPlumTrash(){
- const removed=books.filter(b=>b.deleted)
- if(!removed.length)return
- const box=plumSheet(`<small>PERSONAL LIBRARY</small><h2 id="sheetHeading">Empty Trash?</h2>
- <p>Permanently delete all ${removed.length} trashed notebook${removed.length===1?'':'s'}, including any hidden by search? You can’t undo this in the library. Existing backups stay intact.</p>
- <div class="sheetActions"><button data-dismiss autofocus>Cancel</button><button id="purgeBin">Delete permanently</button></div>`)
- box.querySelector('#purgeBin').onclick=async e=>{
-  const button=e.currentTarget;button.disabled=true
-  box.oncancel=event=>event.preventDefault()
-  box.querySelector('[data-dismiss]').disabled=true
-  const kept=books.filter(b=>!removed.includes(b))
-  try{await native('save',JSON.stringify(kept))}
-  catch{
-   box.oncancel=null;box.querySelector('[data-dismiss]').disabled=false;button.disabled=false
-   box.querySelector('.sheetError').textContent='Unable to empty Trash. Try again.';return
-  }
-  books=kept;box.close();library('trash');notify('Trash emptied')
- }
-}
+
 const sections=n=>n+" section"+(n===1?"":"s")

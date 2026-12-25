@@ -87,8 +87,8 @@ function bindDefinitions(){
  })
 
  const grouped=studyBooks().map(b=>{
- const links=[...(b.pins||[]).map(n=>({key:n+'-0',quote:b.lessons[n]?.title||'Section '+(n+1)})),...(b.marks||[])]
- const lines=links.filter(m=>matches(m.quote+' '+b.title)).map(m=>`<div class="entry"><button class="border" data-ref="${esc(b.id)}" data-loc="${esc(m.key)}">Open · <small>${m.key==='source'?'Source':b.fa!=null?'FA1':'Section '+(parseInt(m.key)+1)}</small></button><br><span data-ink="${esc(b.id)}:${esc(m.id||m.key+":"+m.quote)}" style="background:${colors[m.color]||'transparent'}">${esc(m.quote)}</span></div>`).join('')
+ const links=[...(b.pins||[]).map(n=>({section:n,key:n+'-0',quote:b.lessons[n]?.title||'Section '+(n+1)})),...(b.marks||[])]
+ const lines=links.filter(m=>matches(m.quote+' '+b.title)).map(m=>`<div class="entry"><button class="border" data-ref="${esc(b.id)}" data-loc="${esc(m.key)}">Open · <small>${m.key==='source'?'Source':b.fa!=null?'FA1':'Section '+(parseInt(m.key)+1)}</small></button><button type="button" class="binMove" data-bin="${m.section!=null?'section':'highlight'}" data-origin="${esc(b.id)}" data-value="${m.section??b.marks.indexOf(m)}">Trash</button><br><span data-ink="${esc(b.id)}:${esc(m.id||m.key+":"+m.quote)}" style="background:${colors[m.color]||'transparent'}">${esc(m.quote)}</span></div>`).join('')
  return lines?`<h3>${esc(b.title)}</h3>${lines}`:''
  }).join('')
  const archived=saved.filter((x,i)=>items[i].hidden).join('')

@@ -112,7 +112,7 @@ function goalCard(g){
  const scope=g.scope?reportBooks().find(b=>b.id===g.scope)?.title||'Notebook unavailable':'Personal notebooks'
  const state=days<0?'Exam date passed':!days?'Exam day':!total?'Add sections to measure pace':!left?'All sections rated High':onTrack?'On pace':changes?'Below target pace':'Building a baseline'
  const required=days>0&&total?Math.ceil(left/days*10)/10:'—'
- return `<div class="paper"><div class="row"><small>${shortDate(g.date)} · ${state}</small><div class="group"><button data-archive="${g.id}">Archive</button><button class="border" data-edit="${g.id}">Edit</button></div></div><h2>${esc(g.name)}</h2><div class="muted">${esc(scope)}</div>
+ return `<div class="paper"><div class="row"><small>${shortDate(g.date)} · ${state}</small><div class="group"><button type="button" class="binMove" data-bin="goals" data-value="${g.id}">Trash</button><button data-archive="${g.id}">Archive</button><button class="border" data-edit="${g.id}">Edit</button></div></div><h2>${esc(g.name)}</h2><div class="muted">${esc(scope)}</div>
  ${tiles(tile('Days left',days<0?'Past':days||'Today'),tile('High',high+' / '+total,'Self-rated sections'),tile('Needed daily',required,'Sections before exam'))}
  <progress value="${high}" max="${total||1}"></progress>
  <div>${left} sections below High or unrated · ${changes} newly High in the last 7 days.</div>
@@ -130,7 +130,7 @@ function goalPage(editId){
  <label>Sections to cover<select id="scope"><option value="">Personal notebooks</option>${reportBooks().map(b=>`<option value="${esc(b.id)}" ${g?.scope===b.id?'selected':''}>${esc(b.title)}</option>`).join('')}</select></label>
  <div class="row"><button class="primary">Save goal</button>${goals.length?'<button type="button" id="cancelPlan">Cancel</button>':''}</div></form>`:''}
  ${goals.filter(x=>x!==g).sort((a,b)=>a.date.localeCompare(b.date)).map(goalCard).join('')}
- ${saved.some(x=>x.archived)?'<details class="paper"><summary>Archived goals</summary>'+saved.filter(x=>x.archived).map(x=>`<div class="row"><span>${esc(x.name)} · ${shortDate(x.date)}</span><button data-archive="${x.id}">Restore</button></div>`).join('')+'</details>':''}
+ ${saved.some(x=>x.archived)?'<details class="paper"><summary>Archived goals</summary>'+saved.filter(x=>x.archived).map(x=>`<div class="row"><span>${esc(x.name)} · ${shortDate(x.date)}</span><button type="button" class="binMove" data-bin="goals" data-value="${x.id}">Trash</button><button data-archive="${x.id}">Restore</button></div>`).join('')+'</details>':''}
  <div class="muted">Pace counts sections currently rated High that reached High in the last seven calendar days. It measures your confidence, not an exam prediction. Time targets use the shared study timer.</div>`)
  if($('#addGoal'))$('#addGoal').onclick=()=>goalPage('new')
  if($('#cancelPlan'))$('#cancelPlan').onclick=()=>goalPage()

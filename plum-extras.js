@@ -46,7 +46,7 @@ function openDefinitionLink(def, refresh) {
     form.querySelector('button').disabled=true
     try {
       if(!await persistStudy()) {
-        if(keep)manualNotebook().pages=manualNotebook().pages.filter(p=>p!==chapter)
+        
      study.definitionTopics=before
         def.topic=previousTopic
         form.querySelector('[role=status]').textContent='Could not save the link.'
@@ -70,7 +70,7 @@ function renderSavedDefinition(d,i) {
       ${d.title ? `<h4>${esc(d.title)}</h4>` : ''}
       <small>${esc(d.date)}${topic ? ' · '+esc(topic.title) : ''}</small>
     </div>
-    <div class="definitionActions"><button type="button" data-def="${i}">${d.hidden?'Restore':'Archive'}</button><button type="button" class="defBook" data-assign-topic="${i}" title="${topic?'Change topic':'Link a topic'}" aria-label="${topic?'Change topic':'Link a topic'}">${topicBook()}</button></div></div>
+    <div class="definitionActions"><button type="button" class="binMove" data-bin="definitions" data-value="${i}">Trash</button><button type="button" data-def="${i}">${d.hidden?'Restore':'Archive'}</button><button type="button" class="defBook" data-assign-topic="${i}" title="${topic?'Change topic':'Link a topic'}" aria-label="${topic?'Change topic':'Link a topic'}">${topicBook()}</button></div></div>
     <div class="defText" data-ink="d${esc(d.id ??= crypto.randomUUID())}">${esc(d.text)}</div>
 </article>`
 }
@@ -212,26 +212,26 @@ function topicLibrary(anchor=''){
  observer.observe(cases)
  search.oninput=()=>{cases.scrollLeft=0;draw()}
  function manage(t){
- dialog.innerHTML=`<form><h2>${t?'Manage book':'New topic'}</h2><label>Topic name<input name="label" required maxlength="75" value="${esc(t?.title||'')}"></label><p role="alert"></p><div class="rackTop"><button type="button" data-cancel>Cancel</button>${t?'<button type="button" data-delete>Delete topic</button>':''}<button class="primary">Save</button></div></form>`
+ dialog.innerHTML=`<form><h2>${t?'Manage book':'New topic'}</h2><label>Topic name<input name="label" required maxlength="75" value="${esc(t?.title||'')}"></label><p role="alert"></p><div class="rackTop"><button type="button" data-cancel>Cancel</button>${t?'<button type="button" data-delete>Trash topic</button>':''}<button class="primary">Save</button></div></form>`
  const form=dialog.querySelector('form'),field=form.elements.namedItem('label'),msg=form.querySelector('p')
  form.querySelector('[data-cancel]').onclick=()=>dialog.close()
  let deleting=false
  const remove=form.querySelector('[data-delete]')
- if(t)remove.onclick=()=>{deleting=true;msg.textContent='Delete this topic and all its pages? Linked definitions and notebook copies will stay.';field.disabled=true;remove.hidden=true;form.querySelector('.primary').textContent='Confirm deletion'}
+ if(t)remove.onclick=()=>{deleting=true;msg.textContent='Move this topic to Trash with all its pages? Linked definitions and notebook copies will stay.';field.disabled=true;remove.hidden=true;form.querySelector('.primary').textContent='Move to Trash'}
  form.onsubmit=async e=>{
  e.preventDefault()
  if(wardrobeSaving)return
  const title=field.value.trim()
  if(!deleting&&(!title||topics.some(x=>x!==t&&x.title.toLowerCase()===title.toLowerCase()))){msg.textContent='Choose a unique topic name.';return}
- const before=topics.slice(),old=t?.title,linked=deleting?(study.definitions||[]).filter(d=>d.topic===t.id):[]
+ if(deleting)return trashItem('definitionTopics',t,()=>{dialog.close();topicLibrary()})
+ const before=topics.slice(),old=t?.title
  const item=t||{id:newNotebookId(),title}
- if(deleting){topics.splice(topics.indexOf(t),1);linked.forEach(d=>d.topic='')}
- else if(t)t.title=title
+ if(t)t.title=title
  else topics.push(item)
  wardrobeSaving=true
  const saved=await persistStudy()
  wardrobeSaving=false
- if(!saved){topics.splice(0,topics.length,...before);if(t)t.title=old;linked.forEach(d=>d.topic=t.id);msg.textContent='Unable to save. Try again.';return}
+ if(!saved){topics.splice(0,topics.length,...before);if(t)t.title=old;msg.textContent='Unable to save. Try again.';return}
  dialog.close();search.value='';anchor=item.id;draw()
  }
  dialog.showModal();field.focus()
@@ -358,4 +358,193 @@ function plumCalculator(){
  input.onkeydown=e=>{if(['Enter','=','Escape'].includes(e.key)){e.preventDefault();press(e.key==='Escape'?'AC':'=')}}
  paint();input.focus()
 }
+
+
+// Recycle saved items in the same private store as their source.
+function binPage(id){
+ const pages=[...manualNotebook().pages,...(study.definitionTopics||[]).map(t=>t.chapter).filter(Boolean)]
+ return locateNotebookPage({pages},id)?.sheet
+}
+const binKinds={errors:'Mistake',mocks:'Mock result',diagram:'Diagram',definitions:'Definition',definitionTopics:'Topic',pins:'Question',goals:'Goal',lecturePlans:'Progress subject',studyBookmarks:'Bookmark',pages:'Chapter',marks:'Page bookmark',days:'Journal reflection',workbench:'Scenario',accountingPractice:'Accounting practice',highlight:'Highlight',section:'Section bookmark',notebook:'Notebook'}
+const recycled=()=>study.recycleBin??=[]
+function binArray(k){
+ if(k==='pages'||k==='marks')return manualNotebook()[k]
+ return study[k]??=[]
+}
+function binRecord(kind,item,index,extra={}){
+ const label=kind==='marks'?locateNotebookPage(manualNotebook(),item)?.chapter?.title:
+ kind==='studyBookmarks'?studyBookmarkTabs[item.type]+' · '+item.question:
+ item.q?.question||item.date&&kind==="mocks"&&item.date+" · "+item.score+"%"||item.title||item.name||item.subject||item.text||item.raw||item.quote
+ return {kind,item,index,label:String(label||extra.day||binKinds[kind]).slice(0,150),id:crypto.randomUUID(),time:Date.now(),...extra}
+}
+let binBusy=false
+async function changeBin(apply,undo,writeBooks=false,writeStudy=true){
+ if(binBusy)return false
+ binBusy=true
+ try{
+  apply()
+  if(writeStudy&&!await persistStudy())throw Error()
+  if(writeBooks)await native('save',JSON.stringify(books))
+  return true
+ }catch{
+  undo()
+  if(writeStudy)await persistStudy()
+  if(writeBooks)try{await native('save',JSON.stringify(books))}catch{}
+  notify('Could not save changes. Check available space.')
+  return false
+ }finally{binBusy=false}
+}
+async function trashItem(kind,item,refresh,source,page){
+ if(binBusy||item==null)return
+ const day=journalDate
+ const single=['workbench','accountingPractice','days'].includes(kind)
+ const list=page?page.blocks:single?null:source?source[kind==='highlight'?'marks':'pins']:binArray(kind)
+ const index=list?list.indexOf(item):-1
+ if(list&&index<0)return
+ const record=binRecord(kind,item,index)
+ if(page)record.page=page.id
+ if(source){record.source=source.id;record.label=kind==='section'?source.lessons[item]?.title||source.title:record.label}
+ if(kind==='days'){
+  record.day=day;record.label=day
+  record.item=Object.fromEntries(fields.map(([key])=>[key,item[key]]).filter(([,v])=>v))
+  if(!Object.keys(record.item).length)return notify('This reflection is empty.')
+ }
+ if(kind==='pages')record.ids=chapterSheets(item).map(s=>s.id).filter(id=>manualNotebook().marks.includes(id))
+ const links=kind==='definitionTopics'?(study.definitions||[]).filter(d=>d.topic===item.id):[]
+ if(links.length)record.links=links.map(d=>d.id??=crypto.randomUUID())
+ const ok=await changeBin(()=>{
+  recycled().unshift(record)
+  if(list)list.splice(index,1)
+  else if(kind==='days')for(const k in record.item)delete item[k]
+  else delete study[kind]
+  if(record.ids)manualNotebook().marks=manualNotebook().marks.filter(id=>!record.ids.includes(id))
+  links.forEach(d=>d.topic='')
+ },()=>{
+  recycled().shift()
+  if(list)list.splice(index,0,item)
+  else if(kind==='days')Object.assign(item,record.item)
+  else study[kind]=item
+  if(record.ids)manualNotebook().marks.push(...record.ids)
+  links.forEach(d=>d.topic=item.id)
+ },!!source&&source.fa==null)
+ if(ok){refresh();notify('Moved to Trash')}
+}
+function binRows(){
+ return [...recycled(),...books.filter(b=>b.deleted).map(item=>({kind:'notebook',item,label:item.title,id:item.id}))]
+}
+function renderBin(query){
+ const all=binRows(),rows=all.filter(r=>(binKinds[r.kind]+' '+r.label).toLowerCase().includes(query))
+ $('#emptyBin').disabled=!all.length
+ $('#total').textContent=rows.length+' in Trash'
+ const root=$('#list')
+ root.innerHTML=rows.map((r,i)=>`<article class="paper binRow"><div><small>${esc(binKinds[r.kind])}${r.time?' · '+new Date(r.time).toLocaleDateString():''}</small><h3>${esc(r.label||'Untitled')}</h3></div><div><button class="border" data-recover="${i}">Recover</button><button class="danger" data-purge="${i}">Delete permanently</button></div></article>`).join('')||'<p class="muted">'+(all.length?'No matching items.':'Trash is empty.')+'</p>'
+ root.onclick=e=>{
+  const b=e.target.closest('button')
+  if(b?.dataset.recover!=null)recoverRow(rows[+b.dataset.recover])
+  if(b?.dataset.purge!=null)purgeRows([rows[+b.dataset.purge]])
+ }
+}
+async function recoverRow(r){
+ const {kind:k,item:x,index}=r
+ const old=recycled(),after=old.filter(a=>a!==r)
+ const actions=[]
+ const set=(obj,key,val)=>{const before=obj[key];actions.push([()=>obj[key]=val,()=>obj[key]=before])}
+ let source
+ if(k==='notebook')set(x,'deleted',false)
+ else if(k==='days'){
+  const d=study.days[r.day]||{}
+  if(Object.keys(x).some(key=>d[key]))return notify('Save or move the newer reflection to Trash first.')
+  set(study.days,r.day,{...d,...x})
+ }else if(k==='workbench'||k==='accountingPractice'){
+  const v=study[k]
+  if(v&&(v.raw||Object.keys(v.manual||{}).length||Object.keys(v.samples||{}).length))return notify('Move your current practice to Trash first.')
+  set(study,k,x)
+ }else{
+  if(r.source!=null){
+   source=studyBooks().find(b=>b.id===r.source)
+   if(!source)return notify('Recover the source notebook first.')
+  }
+  if(k==='diagram'&&!binPage(r.page))return notify('Recover the original topic or chapter first.')
+  const list=k==='diagram'?binPage(r.page).blocks:source?source[k==='highlight'?'marks':'pins']:binArray(k)
+  if(k==='marks'&&!locateNotebookPage(manualNotebook(),x))return notify('Recover the chapter first.')
+  if(k==='definitionTopics'){
+   if(list.some(t=>t.title.toLowerCase()===x.title.toLowerCase()))return notify('Rename the existing topic first.')
+   for(const d of study.definitions||[])if(!d.topic&&r.links?.includes(d.id))set(d,'topic',x.id)
+  }
+  if(k==='pages')set(manualNotebook(),'marks',[...manualNotebook().marks,...(r.ids||[])])
+  if(k==='definitions'&&x.topic&&!study.definitionTopics?.some(t=>t.id===x.topic)){
+   const pending=after.find(a=>a.kind==='definitionTopics'&&a.item.id===x.topic)
+   if(pending)set(pending,'links',[...(pending.links||[]),x.id])
+   set(x,'topic','')
+  }
+  if(!list.some(v=>v===x||(x.id&&v.id===x.id)||(k==='studyBookmarks'&&v.type===x.type&&v.book===x.book&&v.index===x.index))){
+   const at=Math.min(index,list.length)
+   actions.push([()=>list.splice(at,0,x),()=>list.splice(at,1)])
+  }
+ }
+ if(k!=='notebook')set(study,'recycleBin',after)
+ if(await changeBin(()=>actions.forEach(a=>a[0]()),()=>actions.reverse().forEach(a=>a[1]()),k==='notebook'||!!source&&source.fa==null,k!=='notebook')){
+  if(route==='trash')renderList()
+  notify('Recovered · '+binKinds[k])
+ }
+}
+function emptyPlumTrash(){purgeRows(binRows(),true)}
+function purgeRows(rows,all=false){
+ if(!rows.length||binBusy)return
+ const old=books,bin=recycled(),ink=study.ink
+ const gone=rows.filter(r=>r.kind==='notebook').map(r=>r.item)
+ const ids=rows.filter(r=>r.kind==='pages').flatMap(r=>chapterSheets(r.item).map(s=>s.id))
+ const pagesGone=[...ids,...rows.flatMap(r=>r.kind==='definitionTopics'&&r.item.chapter?chapterSheets(r.item.chapter).map(s=>s.id):[])]
+ const kept=bin.filter(r=>!rows.includes(r)&&!pagesGone.includes(r.page)&&!gone.some(b=>b.id===r.source)&&!(r.kind==='marks'&&ids.includes(r.item)))
+ const msg=all?'All '+rows.length+' items, including hidden search results':rows[0].label
+ const box=plumSheet(`<h2 id="sheetHeading">${all?'Empty Trash?':'Delete permanently?'}</h2><p>${esc(msg)}</p><p>This cannot be undone. ${gone.length||pagesGone.length?'Associated trashed page links, diagrams and highlights will also be removed.':''} Existing backups stay intact.</p><div class="sheetActions"><button data-dismiss autofocus>Cancel</button><button id="purgeBin" class="danger">Delete permanently</button></div>`)
+ box.querySelector('#purgeBin').onclick=async()=>{
+  if(!box.open||binBusy)return
+  box.oncancel=e=>e.preventDefault()
+  box.querySelectorAll('button').forEach(b=>b.disabled=true)
+  const ok=await changeBin(()=>{
+   books=old.filter(b=>!gone.includes(b))
+   study.recycleBin=kept
+   if(ink){
+    study.ink={...ink}
+    for(const r of rows)if(r.kind==='definitions')delete study.ink['d'+r.item.id]
+    for(const key in ink)if(gone.some(b=>key.startsWith(b.id+':')))delete study.ink[key]
+   }
+  },()=>{books=old;study.recycleBin=bin;study.ink=ink},!!gone.length)
+  box.close()
+  if(route==='trash')renderList()
+  if(ok)notify(all?'Trash emptied':'Permanently deleted')
+ }
+}
+
+function refreshBinBookmarks(){
+ if(current&&tab==='Bookmarks')renderBody()
+ else definitionPage()
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button[data-bin]')
+ if(!button)return
+ e.stopPropagation()
+ const {bin:k,value:v,origin}=button.dataset
+ if(k==='definitions'){
+  const d=study.definitions[+v],t=study.definitionTopics?.find(a=>a.id===d.topic)
+  const topicView=$('.topicEditor'),page=notebookPageId
+  return trashItem(k,d,()=>topicView&&t?showTopicNotebook(t,page):refreshBinBookmarks())
+ }
+ if(origin){
+  const b=studyBooks().find(a=>a.id===origin)
+  if(b)return trashItem(k,k==='section'?+v:b.marks[+v],refreshBinBookmarks,b)
+ }
+ if(k==='days')return trashItem(k,study.days[journalDate]||{},()=>journal(journalDate))
+ if(k==='pages')return trashItem(k,manualNotebook().pages[+v],()=>showNotebook())
+ if(k==='errors')return trashItem(k,study.errors[+v],()=>mistakes())
+ if(k==='mocks')return trashItem(k,study.mocks[+v],()=>exam())
+ if(k==='goals')return trashItem(k,study.goals.find(g=>String(g.id)===v),()=>goalPage())
+ if(k==='lecturePlans')return trashItem(k,study.lecturePlans.find(g=>String(g.id)===v),()=>planProgressPage())
+ if(k==='accountingPractice'||k==='workbench'){
+  const x=study[k]
+  if(!x.raw&&!Object.keys(x.manual||{}).length&&!Object.keys(x.samples||{}).length)return notify('Nothing to move yet.')
+  trashItem(k,x,()=>k==='workbench'?scenarioPage():accountingPage())
+ }
+},true)
 

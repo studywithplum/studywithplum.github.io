@@ -22,7 +22,7 @@ function scenarioPage(){
  current=null;route='scenario'
  const state=study.workbench??={raw:'',manual:{},simple:false}
  show(`<div id="bench">
- <header><div><small>FA1 &nbsp; / &nbsp; Practice desk</small><h1>Scenario Analyzer</h1></div>
+ <header><div><small>FA1 &nbsp; / &nbsp; Practice desk</small><h1>Scenario Analyzer</h1><button type="button" class="binMove" data-bin="workbench" data-value="">Trash scenario</button></div>
  <div class="modePick"><button data-mode="simple">Simple mode</button><button data-mode="full">Full exam mode</button></div></header>
  <div class="deskInput"><label for="story">What happened in the business?</label>
  <textarea id="story" placeholder="${esc(sampleScenario)}">${esc(state.raw)}</textarea>

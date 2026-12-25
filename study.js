@@ -89,7 +89,7 @@ function journal(key){
  <div class="row"><div class="group">${timeButton('back','‹')}<input type="date" id="date" value="${key}" max="${today}">${key<today?timeButton('forward','›')+timeButton('today','Today'):''}</div><span class="muted">${day.ended?'Day ended at '+clock(day.ended):''}</span></div>
  <div class="paper summary"><div><small>Study</small><h2 id="focusTotal">${duration(d.focus)}</h2><small>Breaks</small><h2 id="breakTotal">${duration(d.rest)}</h2></div>
  <div class="week">${values.map((v,i)=>`<button data-day="${recentDays[i]}" title="${recentDays[i]} · ${duration(v)}"><i style="height:${3+v/peak*78}px"></i>${dateAt(recentDays[i]).toLocaleDateString('en',{weekday:'short'})}</button>`).join('')}</div></div>
- ${checkIn(day)}<div class="paper"><div class="row"><h3>Reflection</h3><span id="journalSave" class="muted">Autosaves locally</span></div>
+ ${checkIn(day)}<div class="paper"><div class="row"><h3>Reflection</h3><button type="button" class="binMove" data-bin="days" data-value="">Trash reflection</button><span id="journalSave" class="muted">Autosaves locally</span></div>
  ${fields.map(([id,title,placeholder])=>`<label for="${id}">${title}</label><textarea id="${id}" data-field="${id}" rows="${id==='learned'?4:2}" placeholder="${placeholder}">${esc(day[id])}</textarea>`).join('')}</div>
  <div class="paper"><h3>Session log</h3>${history||'<p class="muted">Start the timer to record your first session.</p>'}</div>`)
  $('#date').onchange=e=>{if(e.target.value&&e.target.value<=today)journal(e.target.value)}

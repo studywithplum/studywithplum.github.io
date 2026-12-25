@@ -274,3 +274,19 @@
 #pCalc summary{cursor:pointer}
 @media(max-width:550px){.calcBody{padding:12px}.calcPad{gap:6px}.calcBody img{width:38px}.calcBody h1{font-size:18px}.oak{border-width:6px}.volume,.newCover,.bookShadow{width:42%}}
 
+
+.defs .definitionCompose:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;min-width:0}
+.defs .definitionCompose #entryText{display:block;box-sizing:border-box;width:100%;max-width:none;min-height:108px;resize:vertical;padding:15px;line-height:1.55;writing-mode:horizontal-tb}
+.defs .definitionCompose .defFilter{display:flex;flex-wrap:wrap;gap:10px}
+.defs .defFilter #findDef{flex:1 1 165px;min-width:0;width:auto;max-width:none}
+.defs #newDefTopic{display:none}
+.defEntryHead,.definitionActions,.binRow,.binRow>div:last-child{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.binRow{justify-content:space-between;grid-column:1/-1;margin:8px 0;padding:18px}
+.binRow>div{min-width:0}
+.binRow h3{margin:5px 0;overflow-wrap:anywhere;font-size:16px}
+.binRow small{color:#74546a}
+button.binMove,.definitionActions button.binMove{color:#a3263e;border-radius:9px;background:#fff1f2;padding:7px 11px;font-size:13px;white-space:nowrap}
+button.binMove:hover{background:#ffdde3}
+.definitionActions .defBook{display:flex;align-items:center;justify-content:center;width:44px;height:38px}
+@media(max-width:580px){.defs .defFilter #saveDef{flex:1 1 auto}.binRow>div:last-child{width:100%}.binRow button{font-size:13px;padding:8px}.defEntryHead{align-items:start}}
+

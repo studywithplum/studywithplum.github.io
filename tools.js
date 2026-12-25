@@ -360,7 +360,8 @@ document.addEventListener('click',async event=>{
  if(key.startsWith('pin-')){
  const i=+key.slice(4)
  const pins=new Set(current.pins||[])
- pins.has(i)?pins.delete(i):pins.add(i)
+ if(pins.has(i))return trashItem('section',i,()=>{target.textContent='☆ Bookmark';if(tool==='saved')drawPanel()},current)
+ pins.add(i)
  current.pins=[...pins];target.textContent=pins.has(i)?'★ Bookmarked':'☆ Bookmark'
  save();if(tool==='saved')drawPanel();return
  }
@@ -368,8 +369,7 @@ document.addEventListener('click',async event=>{
  if(key.startsWith('find:')||key.startsWith('remove:')){
  const m=current.marks.find(m=>m.id===key.split(':')[1])
  if(key.startsWith('find:'))return jump(m.key)
- current.marks=current.marks.filter(item=>item!==m)
- clearSelection();paint();save();drawPanel();return
+ return trashItem('highlight',m,()=>{clearSelection();paint();drawPanel()},current)
  }
  if(key==='copyMarks')return addToPad((current.marks||[]).map(m=>'• '+m.quote).join('\n'))
  if(key==='larger'||key==='smaller'){

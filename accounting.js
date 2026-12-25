@@ -286,7 +286,7 @@ function accountingPage(){
  ()=>fs.view(false),()=>fs.view(true),()=>fs.view(false,true),
  ...lessons
  ]
- show('<div id="acDesk"><small>FA1 &nbsp; / &nbsp; RECORDING TRANSACTIONS</small><h1>Accounting</h1><div class="acTabs">'+['Scenario','Journal entries',...tabs].map((s,k)=>{const i=k===0?-1:k===1?-2:k-2;return '<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+s+'</button>'}).join('')+'</div>'+
+ show('<div id="acDesk"><small>FA1 &nbsp; / &nbsp; RECORDING TRANSACTIONS</small><h1>Accounting</h1><button type="button" class="binMove" data-bin="accountingPractice" data-value="">Trash practice</button><div class="acTabs">'+['Scenario','Journal entries',...tabs].map((s,k)=>{const i=k===0?-1:k===1?-2:k-2;return '<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+s+'</button>'}).join('')+'</div>'+
  (tab===-1?panel():tab===-2?journalView():tab<6?controls+'<p>'+(book===2?'My scenario · '+posted.length+' transactions · Trade balances use control accounts.':book?'A supplier account from purchase to settlement.':'Periodic inventory method.')+'</p>':'')+(tab===9?report.html:tab<0?'':book===2&&tab<6&&!posted.length?tip('Open Scenario to enter or review your transactions. No entries posted.'):views[tab]())+
  (tab!==-1&&tab<6?'<button data-tab="9">Find the error · '+report.status+'</button> ':'')+
  (tab>=0&&tab<5&&count?'<button data-tab="'+(tab+1)+'">Next · '+tabs[tab+1]+' →</button>':'')+'<dialog id="acCorrection"></dialog></div>')

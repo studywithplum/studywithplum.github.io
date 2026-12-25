@@ -130,7 +130,7 @@ function showNotebook(id='', direction='', position=null) {
     <section class="nbLeaf nbIndex">${notebookContents(book, chapter)}</section>
     <section class="nbLeaf nbWriting ${direction}">
     ${previous}${next}
-    ${entry ? `<div class="nbChapterLabel">Chapter ${book.pages.indexOf(chapter)+1} · Page ${index+1}</div>
+    ${entry ? `<div class="nbChapterLabel">Chapter ${book.pages.indexOf(chapter)+1} · Page ${index+1} <button type="button" class="binMove" data-bin="pages" data-value="${book.pages.indexOf(chapter)}">Trash chapter</button></div>
       <input id="notebookChapterTitle" aria-label="Chapter title" maxlength="150" placeholder="Chapter title" value="${esc(chapter.title)}">
       <div id="notebookBlocks">${entry.blocks.map(notebookBlock).join('')}</div>
       <footer class="nbFooter"><button type="button" data-nb-page="${sheets[index-1]?.id || ''}">‹ Previous</button><span>${index+1}</span>
@@ -297,7 +297,8 @@ function bindManualNotebook(book, chapter, entry, index, sheets, renderPage=show
       saveManualNotebook()
     } else if (button.hasAttribute('data-nb-mark')) {
       const has = book.marks.includes(entry.id)
-      book.marks = has ? book.marks.filter(id=>id!==entry.id) : [...book.marks,entry.id]
+      if(has)return trashItem('marks',entry.id,()=>showNotebook(entry.id))
+      book.marks = [...book.marks,entry.id]
       button.setAttribute('aria-pressed', String(!has))
       button.textContent = has ? '☆ Bookmark page' : '★ Bookmarked'
       saveManualNotebook()
@@ -309,16 +310,7 @@ function bindManualNotebook(book, chapter, entry, index, sheets, renderPage=show
       modal.showModal()
     } else if (button.dataset.nbRemoveDiagram) {
       const block = entry.blocks.find(x=>x.id===button.dataset.nbRemoveDiagram)
-      const at = entry.blocks.indexOf(block)
-      entry.blocks.splice(at,1)
-      renderPage(entry.id, '', $('main').scrollTop)
-      const status = $('#notebookStatus')
-      saveManualNotebook()
-      const undo = document.createElement('button')
-      undo.type='button'
-      undo.textContent='Undo diagram removal'
-      undo.onclick=()=>{entry.blocks.splice(at,0,block);redraw(block.id)}
-      status.after(undo)
+      return trashItem('diagram',block,()=>renderPage(entry.id,'',$('main').scrollTop),null,entry)
     }
   })
   const dialog = $('#notebookImage')
@@ -332,7 +324,7 @@ function manualBookmarkList() {
     <small>${esc(book.title || 'My Notebook')} · Page ${index+1}</small>
     <h3>${esc(chapter.title || 'Untitled chapter')}</h3>
     <button type="button" class="border" data-open-nb="${entry.id}">Open page</button>
-    <button type="button" class="border" data-remove-nb="${entry.id}">Remove bookmark</button>
+    <button type="button" class="border" data-remove-nb="${entry.id}">Trash bookmark</button>
   </article>`).join('') : '<p class="paper muted">Bookmark a chapter page in My Notebook to find it here.</p>'
 }
 
@@ -341,10 +333,7 @@ document.addEventListener('click', e => {
   if (!button) return
   if (button.dataset.openNb) return showNotebook(button.dataset.openNb, 'nbTurnNext')
   const book = manualNotebook()
-  book.marks = book.marks.filter(id=>id!==button.dataset.removeNb)
-  saveManualNotebook()
-  if (current && tab==='Bookmarks') renderBody()
-  else definitionPage()
+  trashItem('marks',button.dataset.removeNb,refreshBinBookmarks)
 })
 
 function showTopicNotebook(topic,id='',direction='',position=null){

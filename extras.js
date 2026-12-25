@@ -23,11 +23,11 @@ function wall(){
  d.style.setProperty('--paper',colours[x.c])
  d.innerHTML=`<div class="row"><small>${esc(x.date)}</small><button id="closeQ" aria-label="Close">✕</button></div><div class="bigText">${esc(x.text)}</div>
  <textarea id="solution" placeholder="How did it click? Add an explanation…">${esc(x.solution||'')}</textarea>
- <div class="row"><label><input id="clearQ" type="checkbox" ${x.done?'checked':''}> Concept clear</label><button id="unpin">Unpin</button><button class="border" id="doneQ">Done</button></div>`
+ <div class="row"><label><input id="clearQ" type="checkbox" ${x.done?'checked':''}> Concept clear</label><button id="unpin">Trash</button><button class="border" id="doneQ">Done</button></div>`
  $('#solution').oninput=e=>{x.solution=e.target.value;persistStudy()}
  $('#closeQ').onclick=$('#doneQ').onclick=()=>d.close()
  $('#clearQ').onchange=e=>{x.done=e.target.checked;persistStudy();draw()}
- $('#unpin').onclick=()=>{pins.splice(i,1);d.close();draw();persistStudy();const undo=document.createElement('button');undo.textContent='Undo unpin';undo.onclick=()=>{pins.splice(i,0,x);draw();persistStudy();undo.remove()};$('#pinFilters').after(undo)}
+ $('#unpin').onclick=()=>trashItem('pins',x,()=>{d.close();draw()})
  d.showModal()
  }
  d.onclick=e=>{if(e.target===d&&e.clientX!==0){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}

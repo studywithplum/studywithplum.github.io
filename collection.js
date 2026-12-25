@@ -22,7 +22,7 @@ function bookmarkView() {
   return tabs + (items.length ? items.map(x => `<article class="paper bookmarkedItem">
     <small>${esc(x.title)}</small><h3>${esc(x.question)}</h3>
     <details><summary>${x.type === 'tutor' ? 'Read reply' : 'Reveal answer'}</summary><p>${esc(x.answer)}</p>${x.reason ? `<p>${esc(x.reason)}</p>` : ''}</details>
-    <button type="button" class="border" data-remove-bookmark="${esc(x.id)}">Remove bookmark</button>
+    <button type="button" class="border" data-remove-bookmark="${esc(x.id)}">Trash bookmark</button>
   </article>`).join('') : `<p class="paper muted">No ${studyBookmarkTabs[studyBookmarkTab].toLowerCase()} bookmarks yet. Use ☆ Bookmark beside an item to save it here.</p>`)
 }
 
@@ -44,7 +44,10 @@ document.addEventListener('click', async event => {
   const existing = previous.find(x => type
     ? x.book === b.id && x.type === type && x.index === index
     : x.id === button.dataset.removeBookmark)
-  if (existing) study.studyBookmarks = previous.filter(x => x !== existing)
+  if (existing) return trashItem('studyBookmarks',existing,()=>{
+    if(type){button.setAttribute('aria-pressed','false');button.textContent='☆ Bookmark'}
+    else refreshBinBookmarks()
+  })
   else if (type) {
     const item = type === 'tutor' ? b.chat?.[index] : b.lessons.flatMap(l => l[type === 'cards' ? 'cards' : 'quiz'])[index]
     if (!item) return

@@ -90,7 +90,7 @@ function planProgressPage(id=activeLectureSubject,picked) {
     <header class="lpWelcome"><div><small>Little steps count</small><h1>Progress</h1><p>Give each subject a finish line. Check off lectures as you go.</p><div class="transferTools"><button type="button" class="border" id="exportToPhone">Export my data</button></div></div><img src="fruit.png" alt=""></header>
     <div class="lpActions">${plan ? `<label>Subject<select id="lpSubjectPicker">${options}</select></label>` : ''}<button type="button" class="primary" id="lpAddPlan">＋ Add subject</button></div>
     ${plan ? `<section class="lpSubject">
-      <header class="lpSubjectTitle"><div><h2>${esc(plan.subject)}</h2><p>✦ Progress started on ${esc(lectureDateFormat.format(plan.started))}</p></div><button type="button" class="border" id="lpEditPlan">Edit subject</button></header>
+      <header class="lpSubjectTitle"><div><h2>${esc(plan.subject)}</h2><p>✦ Progress started on ${esc(lectureDateFormat.format(plan.started))}</p></div><button type="button" class="binMove" data-bin="lecturePlans" data-value="${plan.id}">Trash subject</button><button type="button" class="border" id="lpEditPlan">Edit subject</button></header>
       <div class="lpFeatureRow">${plumOrchard(plan,summary,picked)}<div><div class="lpOverview">${lectureGraph(plan,summary)}${lecturePaceView(summary)}</div></div></div>${lectureRoutine(plan,summary)}
       <section class="lpChecklist"><h3>Lecture checklist</h3><p>Tap a box to log a lecture or see its details.</p>
         <div class="lpBoxGrid">${Array.from({length:plan.total},(_,i)=>{

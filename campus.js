@@ -95,7 +95,7 @@ function exam(){
  const m=study.sitting
  if(!m){
  const count=bank().length
- frame(spaces.exam,`<div class="paper"><h2>50 questions · 2 hours</h2><p>2 marks per correct answer. Pass at 50%. The timer continues if you leave. Practice questions come from your own notebooks.</p>${count>=50?goSpace('begin','Start timed mock','primary'):'Only '+count+' unique questions. Add more notebooks to reach 50.'}</div>${(study.mocks||[]).map((r,j)=>`<details class="paper"><summary>${r.date} · ${r.score}% · ${r.score>=50?'Pass':'Review'}</summary>${Object.entries(r.topics).map(([k,v])=>`<p>${esc(k)} · ${v[0]}/${v[1]}</p>`).join('')}${r.results?.map((q,i)=>`<p>${i+1}. ${esc(q.question)}<br>Your answer · ${esc(q.pick||'—')}<br>Correct · ${esc(q.answer)}<br>${esc(q.reason)}</p>`).join('')}</details>`).join('')}`)
+ frame(spaces.exam,`<div class="paper"><h2>50 questions · 2 hours</h2><p>2 marks per correct answer. Pass at 50%. The timer continues if you leave. Practice questions come from your own notebooks.</p>${count>=50?goSpace('begin','Start timed mock','primary'):'Only '+count+' unique questions. Add more notebooks to reach 50.'}</div>${(study.mocks||[]).map((r,j)=>`<details class="paper"><summary>${r.date} · ${r.score}% · ${r.score>=50?'Pass':'Review'}</summary><button type="button" class="binMove" data-bin="mocks" data-value="${j}">Trash result</button>${Object.entries(r.topics).map(([k,v])=>`<p>${esc(k)} · ${v[0]}/${v[1]}</p>`).join('')}${r.results?.map((q,i)=>`<p>${i+1}. ${esc(q.question)}<br>Your answer · ${esc(q.pick||'—')}<br>Correct · ${esc(q.answer)}<br>${esc(q.reason)}</p>`).join('')}</details>`).join('')}`)
  return
  }
  if(m.end<=Date.now())return submitMock()
@@ -128,7 +128,7 @@ function mistakes(){
  const errors=study.errors||[]
  frame(spaces.mistakes,errors.map((e,i)=>{
  const similar=bank().find(q=>q.topic===e.topic&&q.question!==e.q.question)
- return `<details class="paper"><summary>${e.done?'✓ ':''}${esc(e.q.question)}</summary><p>Chosen · ${esc(e.answer)}</p><p>Correct · ${esc(e.q.answer)}</p><p>${esc(e.q.reason)}</p>${similar?`<details><summary>Try another · ${esc(similar.question)}</summary>${esc(similar.answer)} — ${esc(similar.reason)}</details>`:''}<button class="border" data-fixed="${i}">${e.done?'Reopen':'I finally understand'}</button></details>`
+ return `<details class="paper"><summary>${e.done?'✓ ':''}${esc(e.q.question)}</summary><p>Chosen · ${esc(e.answer)}</p><p>Correct · ${esc(e.q.answer)}</p><p>${esc(e.q.reason)}</p>${similar?`<details><summary>Try another · ${esc(similar.question)}</summary>${esc(similar.answer)} — ${esc(similar.reason)}</details>`:''}<button type="button" class="binMove" data-bin="errors" data-value="${i}">Trash</button><button class="border" data-fixed="${i}">${e.done?'Reopen':'I finally understand'}</button></details>`
  }).join('')||'<p>Missed quiz and mock questions will appear here.</p>')
  $('#camp').onclick=e=>{const i=e.target.dataset.fixed;if(i!=null){errors[i].done=!errors[i].done;persistStudy();mistakes()}}
 }
