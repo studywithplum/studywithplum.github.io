@@ -33,6 +33,62 @@ function accountingPage(){
  }).join('')
  return table(['Account','Debit · Dr','Credit · Cr'],rows+row(Math.round(dr*100)===Math.round(cr*100)?'Balanced ✓':'Difference · '+money(dr-cr),money(dr),money(cr)),'acAmounts acTotal')
  }
+ function audit(entries,ledger,balances){
+ const custom=book===2,problems=[],scale=custom?1:100
+ const cents=v=>Math.round(v*scale)
+ const issue=(step,text)=>problems.push({step,text})
+ const ready=!custom||!!r
+ if(custom&&r){
+ for(const t of r.rows)if(t.error)issue(-2,t.ref+' · '+t.error)
+ if(count===posted.length)for(const msg of r.issues)if(/^(Equation difference|An unusual trade)/.test(msg))issue(1,msg)
+ }
+ const expected=new Map()
+ let postings=0
+ entries.forEach(([, ...pairs],i)=>{
+ const source=custom?posted[i].entries:pairs.flatMap((a,j)=>j%2?[]:[{a,n:pairs[j+1]}])
+ let net=0
+ const signs=new Map()
+ for(const {a,n} of source){
+ const v=cents(n)
+ if(!Number.isSafeInteger(v)||!v||!nature(a))issue(-2,letter(i)+' · Check the amount and account type.')
+ if(signs.has(a)&&signs.get(a)!==Math.sign(v))issue(0,letter(i)+' · '+a+' appears on both sides. Review this posting.')
+ signs.set(a,Math.sign(v))
+ expected.set(a,(expected.get(a)||0)+v)
+ net+=v;postings++
+ }
+ if(net||signs.size<2)issue(0,letter(i)+' · Check the debit and credit amounts.')
+ if(source.length*2!==pairs.length||source.some(({a,n},j)=>pairs[j*2]!==a||cents(n)!==cents(pairs[j*2+1])))issue(0,letter(i)+' · The journal and double entry differ.')
+ })
+ let difference=0
+ const trialMap=new Map(balances)
+ for(const [a,n] of expected){
+ const lines=ledger.get(a)||[]
+ const total=lines.reduce((sum,l)=>sum+cents(l.value),0)
+ if(!Number.isSafeInteger(total)||total!==n)issue(1,a+' · Ledger postings differ from the journal.')
+ if((a==='Cash'||a==='Inventory')&&total<0)issue(1,a+' is negative. Check opening balances and payment details.')
+ if(cents(trialMap.get(a))!==total)issue(2,a+' · Check the balance transferred to the trial balance.')
+ }
+ for(const [,n] of balances)difference+=cents(n)
+ if(difference||balances.length!==expected.size)issue(2,'Trial balance difference · '+(custom?r.fmt(Math.abs(difference)):money(difference/100)))
+ const ok=ready&&entries.length>0&&!problems.length
+ const status=problems.length?problems.length+' to review':ok?'Good to go':'Awaiting entries'
+ const path=[[-1,'Scenario'],[-2,'Journal entries'],[0,'Double entries'],[1,'T-accounts'],[2,'Trial balance']]
+ const plane=`<div class="flight"><svg viewBox="0 0 360 120" width="250" role="img" aria-label="Boeing 747 taking off">
+ <path fill="#773464" d="M42 77L7 15H29L88 70M150 62L77 9H99L220 62"/>
+ <path fill="#fff" stroke="#512747" stroke-width="2" d="M20 63L232 56Q244 55 255 45Q260 41 273 41H300Q315 41 327 57Q356 65 349 76Q340 89 289 89H112Q67 88 20 63Z"/>
+ <path fill="#492741" d="M306 47L318 48L325 56L304 54Z"/>
+ <path stroke="#81416c" stroke-width="5" stroke-dasharray="4 6" d="M85 68H300M264 50H298"/>
+ <path fill="#ba82aa" stroke="#54224b" stroke-width="2" d="M217 77L112 112H79L150 77M79 76L19 88H4L40 69"/>
+ <path fill="#54224b" d="M128 36h26v12h-26zM164 48h25v11h-25z"/>
+ <g fill="#663459" stroke="#fff" stroke-width="2"><rect x="113" y="95" width="31" height="16" rx="7"/><rect x="159" y="85" width="36" height="19" rx="8"/></g></svg></div>`
+ return {status,html:'<div class="acBar"><h2>Find the error</h2><button id="acRefresh">↻ Refresh</button></div>'+
+ '<article role="status"><small>'+(custom?'MY SCENARIO':'PRACTICE '+(book+1))+' · '+entries.length+' of '+books[book].length+' transactions</small><h2>'+status+'</h2>'+
+ (ok?plane+'<p>'+postings+' postings across '+ledger.size+' accounts. Debits and credits agree. Check the original wording for omissions or incorrect account choices.</p>':
+ problems.length?problems.map(p=>'<p><button data-tab="'+p.step+'">'+path.find(x=>x[0]===p.step)[1]+' ↗</button> '+esc(p.text)+'</p>').join(''):'<p>Enter a scenario and classify the transactions to run the checks.</p>')+
+ '<div class="acTabs">'+path.map(([i,label])=>'<button data-tab="'+i+'">'+label+' ↗</button>').join('')+'</div></article>'+
+ '<details><summary>Separate practice question</summary>'+(tab===6?lessons[3]():'')+'</details>'}
+ }
+
  function render(){
  const editLink=i=>'<button '+(book===2?'data-fix="'+(posted[i].id-1):'data-sample="'+i)+'">Edit</button>'
  const entries=books[book].slice(0,count),ledger=new Map()
@@ -46,7 +102,7 @@ function accountingPage(){
  check+=Math.round(value*100)
  rows+=row(link(name),type,(value>0)===/^(Asset|Expense|Drawings|Contra-income)/.test(type)?'↑ Increase':'↓ Decrease',...amounts(value))
  }
- if(check)throw Error('Unbalanced '+title)
+ 
  return '<tr class="acGroup" id="ac'+i+'"><th colspan="5">'+letter(i)+' &nbsp; · &nbsp; '+title+' '+editLink(i)+'</th></tr>'+rows
  }).join('')
  const balances=[],ledgers=[]
@@ -66,6 +122,7 @@ function accountingPage(){
  }
  const options=(arr,selected)=>arr.map((s,i)=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+s+'</option>').join('')
  const controls='<div class="acBar"><label>Exercise <select id="acBook">'+options(['01 · Cash trading','02 · Supplier payments','My scenario'],book)+'</select></label><label>Post through <select id="acCount">'+options(books[book].map(([s],i)=>letter(i)+' · '+s),count-1)+'</select></label></div>'
+ const report=audit(entries,ledger,balances)
  const views=[
  ()=>tip('For each transaction, <b>total debits = total credits.</b> Select an account to trace it into the ledger.')+table(['Account involved','Nature','Change','Debit · Dr','Credit · Cr'],journal,'acAmounts'),
  ()=>tip('<b>Carried down (c/d) = heavier total − lighter total.</b> Enter it on the lighter side to equalise the totals. Bring it down (b/d) on the opposite side. A zero balance needs neither line.')+
@@ -75,12 +132,13 @@ function accountingPage(){
  ...lessons
  ]
  show('<div id="acDesk"><small>FA1 &nbsp; / &nbsp; RECORDING TRANSACTIONS</small><h1>Accounting</h1><div class="acTabs">'+['Scenario','Journal entries',...tabs].map((s,k)=>{const i=k===0?-1:k===1?-2:k-2;return '<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+s+'</button>'}).join('')+'</div>'+
- (tab===-1?panel():tab===-2?journalView():tab<3?controls+'<p>'+(book===2?'My scenario · '+posted.length+' transactions · Trade balances use control accounts.':book?'A supplier account from purchase to settlement.':'Periodic inventory method.')+'</p>':'')+(tab<0?'':book===2&&tab<3&&!posted.length?tip('Open Scenario to enter or review your transactions. No entries posted.'):views[tab]())+
+ (tab===-1?panel():tab===-2?journalView():tab<3?controls+'<p>'+(book===2?'My scenario · '+posted.length+' transactions · Trade balances use control accounts.':book?'A supplier account from purchase to settlement.':'Periodic inventory method.')+'</p>':'')+(tab===6?report.html:tab<0?'':book===2&&tab<3&&!posted.length?tip('Open Scenario to enter or review your transactions. No entries posted.'):views[tab]())+
+ (tab!==-1&&tab<3?'<button data-tab="6">Find the error · '+report.status+'</button> ':'')+
  (tab>=0&&tab<2&&count?'<button data-tab="'+(tab+1)+'">Next · '+tabs[tab+1]+' →</button>':'')+'<dialog id="acCorrection"></dialog></div>')
  const root=$('#acDesk')
  dialog=$('#acCorrection')
  const input=$('#acStory')
- if(tab>=3){
+ if(tab>=3&&tab!==6){
  const texts=[...root.querySelectorAll('article,p,.acTip,summary,td,h2,mark,b,strong')].flatMap(el=>[...el.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()))
  state.notes??={}
  const saved=state.notes[tab]||{}
@@ -115,6 +173,16 @@ function accountingPage(){
  root.onclick=e=>{
  const b=e.target.closest('button')
  if(!b||b.closest('dialog'))return
+ if(b.id==='acRefresh'||b.dataset.tab==='6'){
+ e.stopPropagation()
+ if(book===2&&state.raw.trim()){
+ const previous=count,all=count===books[2].length
+ analyze()
+ if(!all)count=Math.min(previous,count)
+ if(!state.ready){state.ready=true;persistStudy()}
+ }
+ tab=6;focus='';render();return
+ }
  if(b.dataset.sample!==undefined)return correct(+b.dataset.sample,true)
  if(b.dataset.tab==='-2'){book=2;focus='';if(state.raw.trim()&&!state.ready)return calculate();tab=-2;return render()}
  if(b.dataset.fix!==undefined)return correct(+b.dataset.fix)

@@ -42,3 +42,8 @@
 #acDesk #acStory{margin-bottom:0;min-height:280px}
 #acDesk #acReview h2{font:600 17px system-ui}
 #acDesk #acReview article{border-left:4px solid #7c5472}
+
+#acDesk .flight{position:relative;height:148px;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse 8% 12% at 20% 76%,white 96%,transparent),radial-gradient(ellipse 11% 15% at 74% 62%,white 96%,transparent),linear-gradient(160deg,#c5e5f6,#fff1d3)}
+#acDesk .flight svg{position:absolute;top:24%;left:50%;width:min(55%,250px);height:auto;transform:translateX(-50%) rotate(-9deg);animation:plumTakeoff 4.2s ease-in-out both}
+@keyframes plumTakeoff{0%{left:-30%;top:64%;transform:translateX(-50%) rotate(0)}70%{left:52%;top:16%}100%{left:50%;top:24%}}
+@media(prefers-reduced-motion:reduce){#acDesk .flight svg{animation:none}}
