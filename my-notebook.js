@@ -357,7 +357,7 @@ function showTopicNotebook(topic,id='',direction='',position=null){
   const prev=previous?'data-nb-page="'+previous+'"':'disabled'
   const links=(study.definitions||[]).map((d,i)=>d.topic===topic.id&&!d.hidden?renderSavedDefinition(d,i):'').join('')
   show(`<section id="myNotebook" class="topicEditor">
-    <header class="nbHeader"><button type="button" data-exit-book>‹ All definitions</button>
+    <header class="nbHeader"><button type="button" data-exit-book>‹ Topics</button><button type="button" class="border" data-chapter-copy>＋ Add chapter</button><dialog class="bookPrompt" id="chapterTransfer"></dialog>
       <h2>${esc(topic.title)}</h2><span id="notebookStatus" role="status"></span></header>
     ${notebookToolbar(false,true)}
     <div class="nbSpread">
@@ -377,7 +377,8 @@ function showTopicNotebook(topic,id='',direction='',position=null){
   const render=(...args)=>showTopicNotebook(topic,...args)
   bindManualNotebook(book,chapter,entry,index,sheets,render)
   paintInk($('#defList'))
-  $('[data-exit-book]').onclick=()=>{definitionTopicFilter='';definitionPage()}
+  $('[data-exit-book]').onclick=()=>topicLibrary(topic.id)
+  $('[data-chapter-copy]').onclick=()=>sendToChapter(topic)
   $('#defList').onclick=e=>{
     const b=e.target.closest('button')
     if(!b)return

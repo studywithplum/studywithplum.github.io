@@ -17,100 +17,8 @@ function definitionTopicOptions(selected='', all=false) {
 function topicBook(){
  return '<svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true"><path fill="#542440" d="M4 6Q4 3 8 3H27V28H8Q4 28 4 24Z"/><path fill="#ffebbf" d="M8 22H26V26H8Q4 24 8 22"/><path fill="#914569" d="M9 3H28V21H9Z"/><path stroke="#f2cb84" fill="none" d="M11 5H26V19H11ZM6 7H8M6 17H8"/><path fill="#ffe1a2" d="M18 8L21 12L18 16L15 12Z"/></svg>'
 }
-function definitionMetadata(){
- return `<div class="defComposeTop"><div id="draftDetails" hidden>
- <label>Topic for the next definition<select id="newDefTopic">${definitionTopicOptions()}</select></label></div>
- <button type="button" id="openDefTopics" class="topicWardrobe" aria-label="Open topic bookshelf">
- <strong>Topics</strong><span class="miniShelf">Open</span></button></div>`
-}
+function definitionMetadata(){return '<select hidden id="newDefTopic"><option value=""></option></select>'}
 let wardrobeSaving=false
-function openDefinitionTopics({onCreate,onOpen}){
- const dialog=$('#definitionTopics'),details=$('#draftDetails'),home=details.parentNode
- const colours=['#74365c','#24635e','#94412f','#304f79','#80541b','#574681','#9a425d','#396038']
- dialog.innerHTML=`<div class="topicCloset bookRoom">
- <header><h2>Topics</h2><button type="button" data-remove>Delete topic</button><button type="button" class="border" data-exit aria-label="Close bookshelf">×</button></header>
- <div class="bookShelves"></div>
- <form hidden class="shelfForm"><label>New topic<input required maxlength="75" name="topic" autocomplete="off"></label><button class="primary">Add topic</button></form>
- <div hidden class="deletePrompt"><p></p><button type="button" data-cancel>Cancel</button><button type="button" class="primary" data-confirm>Delete topic</button></div>
- <p role="status"></p></div>`
- const q=s=>dialog.querySelector(s),shelf=q('.bookShelves'),form=q('form'),prompt=q('.deletePrompt'),status=q('[role=status]')
- q('.bookRoom').append(details)
- details.hidden=false
- dialog.onclose=()=>{details.hidden=true;home.append(details);dialog.onclose=null}
- dialog.oncancel=e=>{if(wardrobeSaving)e.preventDefault()}
- q('[data-exit]').onclick=()=>{if(!wardrobeSaving)dialog.close()}
- let deleting=false,selected=null
- function draw(){
-   const topics=study.definitionTopics||[]
-   const columns=matchMedia('(max-width:560px)').matches?1:matchMedia('(max-width:800px)').matches?2:3
-   const stacks=Math.ceil((topics.length+1)/(columns*5))*columns
-   q('[data-remove]').disabled=!topics.length
-   q('[data-remove]').textContent=deleting?'Done':'Delete topic'
-   status.textContent=deleting?'Choose a book to delete.':''
-   form.hidden=prompt.hidden=true
-   shelf.innerHTML=Array.from({length:stacks},(_,j)=>'<div class="bookPile">'+Array.from({length:5},(_,k)=>{
-     const i=j*5+k,t=topics[i]
-     return `<button type="button" class="shelfBook ${t?'filled':'vacant'}" data-slot="${i}" style="--cloth:${t?colours[i%colours.length]:'#b6aa98'}" title="${t?esc(t.title):'Add topic'}" ${!t&&deleting?'disabled':''}><span>${t?(deleting?'− ':'')+esc(t.title):'＋ Add topic'}</span></button>`
-   }).join('')+'</div>').join('')
- }
- q('[data-remove]').onclick=()=>{if(!wardrobeSaving){deleting=!deleting;draw()}}
- q('[data-cancel]').onclick=()=>{if(!wardrobeSaving){deleting=false;draw()}}
- shelf.onclick=e=>{
-   const b=e.target.closest('[data-slot]')
-   if(!b||wardrobeSaving)return
-   selected=study.definitionTopics?.[Number(b.dataset.slot)]
-   status.textContent=''
-   if(!selected){form.hidden=false;form.elements.topic.focus();return}
-   if(deleting){
-     prompt.hidden=false
-     q('.deletePrompt p').textContent='Delete “'+selected.title+'”? Definitions stay in Bookmarks. Written pages move to My Notebook.'
-     q('[data-cancel]').focus()
-   }else{dialog.close();onOpen(selected.id)}
- }
- async function commit(next,removed){
-   if(wardrobeSaving)return false
-   wardrobeSaving=true
-   const before=study.definitionTopics
-   const linked=removed?(study.definitions||[]).filter(d=>d.topic===removed.id):[]
-   const chapter=removed?.chapter
-   const keep=chapter && chapterSheets(chapter).some(page=>page.blocks.some(b=>b.image||b.text?.trim()))
-   if(keep)manualNotebook().pages.push(chapter)
-   study.definitionTopics=next
-   linked.forEach(d=>d.topic='')
-   try{
-     if(!await persistStudy())throw Error()
-     return true
-   }catch{
-     if(keep)manualNotebook().pages=manualNotebook().pages.filter(p=>p!==chapter)
-     study.definitionTopics=before
-     linked.forEach(d=>d.topic=removed.id)
-     status.textContent='Could not save. Please try again.'
-     return false
-   }finally{wardrobeSaving=false}
- }
- q('[data-confirm]').onclick=async()=>{
-   if(!selected||!deleting||wardrobeSaving)return
-   const removed=selected
-   if(await commit(study.definitionTopics.filter(t=>t.id!==removed.id),removed)){
-     onCreate($('#newDefTopic').value===removed.id?'':$('#newDefTopic').value)
-     deleting=false;draw();status.textContent='Topic deleted. Definitions kept.'
-   }
- }
- form.onsubmit=async e=>{
-   e.preventDefault()
-   const title=form.elements.topic.value.trim(),topics=study.definitionTopics||[]
-   if(!title||topics.some(t=>t.title.toLowerCase()===title.toLowerCase())){
-     status.textContent=title?'That topic already exists.':'Enter a topic name.';return
-   }
-   const topic={id:crypto.randomUUID(),title}
-   if(await commit([...topics,topic])){
-     onCreate(topic.id);form.reset();draw()
-     shelf.querySelector('[data-slot="'+topics.length+'"]').focus()
-   }
- }
- draw();dialog.showModal()
-}
-
 function openDefinitionLink(def, refresh) {
   const dialog=$('#definitionTopics')
   dialog.innerHTML=`<div class="topicCloset topicLink">
@@ -275,3 +183,179 @@ function plumOrchard(plan,summary,picked) {
     </figcaption>
   </figure>`
 }
+
+function topicLibrary(anchor=''){
+ current=null;route='topics'
+ const topics=study.definitionTopics??=[]
+ show(`<section id="rack"><div class="rackTop"><h1>Topics</h1><input type="search" placeholder="Find a topic" aria-label="Find a topic"><button class="primary" data-newbook>＋ New topic</button></div>
+ <div class="rackTop"><span role="status"></span><button data-move="-1" aria-label="Previous shelf">←</button><button data-move="1" aria-label="Next shelf">→</button></div>
+ <div class="oak"><div class="cases" tabindex="0" aria-label="Topic bookshelves"></div></div>
+ <dialog class="bookPrompt"></dialog></section>`)
+ const root=$('#rack'),cases=root.querySelector('.cases'),search=root.querySelector('input'),dialog=root.querySelector('dialog')
+ let columns=0
+ function draw(){
+ const list=topics.filter(t=>t.title.toLowerCase().includes(search.value.toLowerCase().trim()))
+ columns=Math.max(1,Math.floor(cases.clientWidth/(innerWidth<550?133:156)))
+ const size=columns*3
+ root.querySelector('[role=status]').textContent=list.length+' '+(list.length===1?'book':'books')
+ const colors=['#763958','#1c615c','#94532d','#364b79','#82423b','#46614a','#654c81']
+ cases.innerHTML=Array.from({length:Math.ceil((list.length+1)/size)},(_,s)=>'<div class="caseBay">'+Array.from({length:3},(_,j)=>'<div class="oakRow">'+Array.from({length:columns},(_,k)=>{
+ const i=s*size+j*columns+k,t=list[i]
+ if(!t)return i===list.length?'<button class="newCover" data-newbook>＋<br>New topic</button>':'<i class="bookShadow"></i>'
+ const n=(study.definitions||[]).filter(d=>!d.hidden&&d.topic===t.id).length
+ return `<div class="volume" style="--cover:${colors[i%colors.length]}"><button class="coverFace" data-read="${esc(t.id)}" title="${esc(t.title)}"><small>VOL. ${String(i+1).padStart(2,'0')}</small><strong>${esc(t.title)}</strong><span>${n} linked</span></button><button class="bookMenu" data-manage="${esc(t.id)}" aria-label="Manage ${esc(t.title)}">•••</button></div>`
+ }).join('')+'</div>').join('')+'</div>').join('')
+ if(anchor){const b=[...cases.querySelectorAll('[data-read]')].find(b=>b.dataset.read===anchor);b?.scrollIntoView({inline:'center',block:'nearest'});anchor=''}
+ }
+ draw()
+ const observer=new ResizeObserver(()=>{if(!root.isConnected)observer.disconnect();else if(columns!==Math.max(1,Math.floor(cases.clientWidth/(innerWidth<550?133:156))))draw()})
+ observer.observe(cases)
+ search.oninput=()=>{cases.scrollLeft=0;draw()}
+ function manage(t){
+ dialog.innerHTML=`<form><h2>${t?'Manage book':'New topic'}</h2><label>Topic name<input name="label" required maxlength="75" value="${esc(t?.title||'')}"></label><p role="alert"></p><div class="rackTop"><button type="button" data-cancel>Cancel</button>${t?'<button type="button" data-delete>Delete topic</button>':''}<button class="primary">Save</button></div></form>`
+ const form=dialog.querySelector('form'),field=form.elements.namedItem('label'),msg=form.querySelector('p')
+ form.querySelector('[data-cancel]').onclick=()=>dialog.close()
+ let deleting=false
+ const remove=form.querySelector('[data-delete]')
+ if(t)remove.onclick=()=>{deleting=true;msg.textContent='Delete this topic and all its pages? Linked definitions and notebook copies will stay.';field.disabled=true;remove.hidden=true;form.querySelector('.primary').textContent='Confirm deletion'}
+ form.onsubmit=async e=>{
+ e.preventDefault()
+ if(wardrobeSaving)return
+ const title=field.value.trim()
+ if(!deleting&&(!title||topics.some(x=>x!==t&&x.title.toLowerCase()===title.toLowerCase()))){msg.textContent='Choose a unique topic name.';return}
+ const before=topics.slice(),old=t?.title,linked=deleting?(study.definitions||[]).filter(d=>d.topic===t.id):[]
+ const item=t||{id:newNotebookId(),title}
+ if(deleting){topics.splice(topics.indexOf(t),1);linked.forEach(d=>d.topic='')}
+ else if(t)t.title=title
+ else topics.push(item)
+ wardrobeSaving=true
+ const saved=await persistStudy()
+ wardrobeSaving=false
+ if(!saved){topics.splice(0,topics.length,...before);if(t)t.title=old;linked.forEach(d=>d.topic=t.id);msg.textContent='Unable to save. Try again.';return}
+ dialog.close();search.value='';anchor=item.id;draw()
+ }
+ dialog.showModal();field.focus()
+ }
+ root.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b||dialog.contains(b))return
+ if(b.hasAttribute('data-newbook'))return manage()
+ if(b.dataset.move)return cases.scrollBy({left:Number(b.dataset.move)*cases.clientWidth,behavior:'smooth'})
+ const t=topics.find(x=>x.id===(b.dataset.read||b.dataset.manage))
+ if(t)b.dataset.manage?manage(t):showTopicNotebook(t)
+ }
+}
+function sendToChapter(topic){
+ const dialog=$('#chapterTransfer'),book=manualNotebook()
+ const defs=(study.definitions||[]).filter(d=>d.topic===topic.id&&!d.hidden)
+ dialog.innerHTML=`<form><h2>Add to My Notebook</h2><p>Copy all pages from “${esc(topic.title)}”. The topic stays in your library.</p>
+ <label>Destination<select name="destination"><option value="">Create a new chapter</option>${book.pages.map((p,i)=>'<option value="'+esc(p.id)+'">Append to '+(i+1)+' · '+esc(p.title||'Untitled')+'</option>').join('')}</select></label>
+ <label>Chapter title<input name="chapter" maxlength="150" value="${esc(topic.title)}" required></label>
+ ${defs.length?'<label><input type="checkbox" name="include" checked> Include '+defs.length+' linked definitions</label>':''}
+ <p role="alert"></p><div class="rackTop"><button type="button">Cancel</button><button class="primary">Add chapter</button></div></form>`
+ const f=dialog.querySelector('form'),dest=f.elements.destination,title=f.elements.chapter,submit=f.querySelector('.primary')
+ dest.onchange=()=>{title.disabled=!!dest.value;title.parentNode.hidden=!!dest.value;submit.textContent=dest.value?'Append pages':'Add chapter'}
+ f.querySelector('button').onclick=()=>dialog.close()
+ f.onsubmit=async e=>{
+ e.preventDefault()
+ if(submit.disabled)return
+ const target=book.pages.find(p=>p.id===dest.value)
+ if(!target&&!title.value.trim())return title.focus()
+ const pages=chapterSheets(topic.chapter).map(s=>({id:newNotebookId(),blocks:structuredClone(s.blocks).map(b=>({...b,id:newNotebookId()}))}))
+ if(target)pages[0].blocks.unshift({id:newNotebookId(),kind:'heading',text:topic.title})
+ if(f.elements.include?.checked)pages.push({id:newNotebookId(),blocks:[{id:newNotebookId(),kind:'heading',text:'Definitions · '+topic.title},...defs.map(d=>({id:newNotebookId(),kind:'text',text:[d.title,d.text].filter(Boolean).join('\n')}))]})
+ const first=pages[0],old=target?.continuations
+ if(target)target.continuations=[...(old||[]),...pages]
+ else book.pages.push({...first,title:title.value.trim(),continuations:pages.slice(1)})
+ submit.disabled=true
+ if(!await persistStudy()){
+ if(target)target.continuations=old;else book.pages=book.pages.filter(p=>p.id!==first.id)
+ submit.disabled=false;f.querySelector('p[role=alert]').textContent='Copy failed. Check available space.';return
+ }
+ dialog.close();if(dialog.isConnected)showNotebook(first.id)
+ }
+ dialog.showModal()
+}
+
+
+let plumMemory=0,plumAnswer=0,plumHistory=[],plumDegrees=true
+function plumMath(raw){
+ const s=raw.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s/g,'')
+ if(!s||s.length>300)throw Error('Enter an expression')
+ let i=0
+ const take=x=>s.startsWith(x,i)&&(i+=x.length)
+ const angle=plumDegrees?Math.PI/180:1
+ const funcs={sqrt:Math.sqrt,abs:Math.abs,ln:Math.log,log:Math.log10,sin:x=>Math.sin(x*angle),cos:x=>Math.cos(x*angle),tan:x=>Math.abs(Math.cos(x*angle))<1e-14?NaN:Math.tan(x*angle),asin:x=>Math.asin(x)/angle,acos:x=>Math.acos(x)/angle,atan:x=>Math.atan(x)/angle,exp:Math.exp}
+ function atom(){
+ let x
+ const n=s.slice(i).match(/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/)
+ if(n){i+=n[0].length;x=Number(n[0])}
+ else if(take('pi'))x=Math.PI
+ else if(take('Ans'))x=plumAnswer
+ else{
+ const fn=Object.keys(funcs).find(k=>take(k))
+ if(!fn&&take('e'))x=Math.E
+ else{
+ if(!take('('))throw Error('Check the expression')
+ x=sum()
+ if(!take(')'))throw Error('Close the brackets')
+ if(fn)x=funcs[fn](x)
+ }
+ }
+ while(true){
+ if(take('%'))x/=100
+ else if(take('!')){if(!Number.isInteger(x)||x<0||x>170)throw Error('Use a whole number from 0 to 170');let y=1;for(let j=2;j<=x;j++)y*=j;x=y}
+ else break
+ }
+ return x
+ }
+ function power(){if(take('-'))return -power();if(take('+'))return power();const x=atom();return take('^')?x**power():x}
+ function product(){let x=power();while(true){if(take('*'))x*=power();else if(take('/'))x/=power();else if(/[a-zA(]/.test(s[i]||''))x*=power();else return x}}
+ function sum(){let x=product();while(i<s.length&&'+-'.includes(s[i])){const op=s[i++],start=i;let y=product();if(/^\d*\.?\d+%$/.test(s.slice(start,i)))y*=x;x+=op==='+'?y:-y}return x}
+ const answer=sum()
+ if(i!==s.length||!Number.isFinite(answer))throw Error('Check the numbers and operators')
+ return Number(answer.toPrecision(14))
+}
+function plumCalculator(){
+ current=null;route='calculator'
+ const buttons=list=>list.split(' ').map(k=>'<button type="button" data-key="'+k+'">'+k+'</button>').join('')
+ show(`<section id="pCalc"><div class="calcBody"><header><img src="fruit.png" alt=""><h1>Calculator</h1><button data-key="mode"></button></header>
+ <div class="calcScreen"><small></small><input aria-label="Calculation" placeholder="0" autocomplete="off" maxlength="300"><output aria-live="polite"></output></div>
+ <div class="calcPad mini">${buttons('MC MR M+ M− Ans')}</div>
+ <details><summary>Scientific functions</summary><div class="calcPad mini">${buttons('sin cos tan log ln asin acos atan exp abs π e ^ ! 1/x')}</div></details>
+ <div class="calcPad">${buttons('AC ⌫ ( ) ÷ 7 8 9 % × 4 5 6 √ − 1 2 3 x² + ± 0 . =')}</div>
+ <details><summary>History</summary><div class="tape"></div></details></div></section>`)
+ const root=$('#pCalc'),input=root.querySelector('input'),out=root.querySelector('output'),tape=root.querySelector('.tape')
+ let done=false
+ function paint(){
+ root.querySelector('[data-key=mode]').textContent=plumDegrees?'DEG':'RAD'
+ root.querySelector('small').textContent=plumMemory?'M  '+plumMemory:'PLUM  •  01'
+ tape.innerHTML=plumHistory.map(([q,v],i)=>'<button data-past="'+i+'">'+esc(q)+' = '+v+'</button>').join('')||'No calculations yet'
+ }
+ function preview(){done=false;try{out.textContent='= '+plumMath(input.value)}catch{out.textContent=''}}
+ function press(k){
+ try{
+ if(k==='mode'){plumDegrees=!plumDegrees;paint();preview();return}
+ if(k==='AC'){input.value='';preview();return}
+ if(k==='MC'){plumMemory=0;paint();return}
+ if(k==='M+'||k==='M−'){plumMemory=Number((plumMemory+(k==='M+'?1:-1)*plumMath(input.value)).toPrecision(14));paint();return}
+ if(k==='='){
+ const v=plumMath(input.value);plumHistory.unshift([input.value,v]);plumHistory.length=Math.min(30,plumHistory.length);plumAnswer=v
+ out.textContent=input.value+' =';input.value=String(v);done=true;paint();return
+ }
+ if(k==='±'||k==='x²'||k==='1/x'){const v=input.value||'0';input.value=k==='±'?'-('+v+')':k==='x²'?'('+v+')^2':'1/('+v+')'}
+ else{
+ if(done&&!['+','−','×','÷','^','%','!','⌫'].includes(k))input.value=''
+ const a=input.selectionStart,b=input.selectionEnd
+ const text=k==='MR'?String(plumMemory):k==='⌫'?'':k==='√'||/^[a-z]+$/.test(k)&&k!=='e'?k+'(':k
+ input.setRangeText(text,k==='⌫'&&a===b?Math.max(0,a-1):a,b,'end')
+ }
+ preview()
+ }catch(e){out.textContent=e.message}
+ }
+ root.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.past!==undefined){input.value=plumHistory[+b.dataset.past][0];preview()}else press(b.dataset.key)}
+ input.oninput=preview
+ input.onkeydown=e=>{if(['Enter','=','Escape'].includes(e.key)){e.preventDefault();press(e.key==='Escape'?'AC':'=')}}
+ paint();input.focus()
+}
+

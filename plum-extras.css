@@ -231,3 +231,46 @@
 @media(max-width:800px){.bookShelves{grid-template-columns:repeat(2,minmax(0,1fr))}.topicPages .nbIndex{min-height:0}}
 @media(max-width:560px){.bookShelves{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.bookPile .shelfBook{transition:none}}
+
+#rack{max-width:1250px;margin:auto;padding:20px 10px}
+.rackTop,.topicEditor .nbHeader{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rackTop{margin-bottom:14px}
+.rackTop h1,.rackTop span{margin:0 auto 0 0}
+.rackTop button,.bookPrompt button,#pCalc button{border:1px solid #dbcbd4;border-radius:12px;padding:10px 16px;background:#fffafa;color:#55264a;font-weight:650;cursor:pointer}
+.rackTop button.primary,.bookPrompt button.primary{background:#692954;color:white}
+.rackTop input,.bookPrompt :is(input:not([type=checkbox]),select){border:1px solid #dac5ca;border-radius:10px;padding:11px;background:white;color:#352333;max-width:100%}
+.bookPrompt{box-sizing:border-box;width:min(440px,94vw);background:#fffaf3;color:#352333;border:0;border-radius:20px;padding:24px}
+.bookPrompt::backdrop{background:#30162b77;backdrop-filter:blur(5px)}
+.bookPrompt :is(input:not([type=checkbox]),select){display:block;width:100%;box-sizing:border-box;margin:6px 0 15px}
+.bookPrompt [hidden]{display:none}
+.oak{border:12px ridge #986039;border-top:22px ridge #986039;border-radius:10px;background:#382017;box-shadow:0 12px 24px #391e192a}
+.cases{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-color:#e1af73 #47291f}
+.caseBay{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.oakRow{display:flex;align-items:flex-end;justify-content:space-evenly;height:clamp(203px,26vh,285px);border-bottom:18px ridge #a26b44;background:linear-gradient(#130704c9,#69351f15 46%,#ffdc9621 90%,#1e0b05aa),repeating-linear-gradient(91deg,#663d28,#603620 4px,#704229 7px,#54311f 9px);box-shadow:inset 0 8px 27px #1b0907}
+.volume,.newCover,.bookShadow{width:136px;max-width:90%;height:88%;position:relative;box-sizing:border-box}
+.volume{box-shadow:-8px 4px 10px #1a0808bb,4px -4px #e0cba7,6px -6px var(--cover);border-radius:7px 3px 2px 7px}
+#rack .coverFace,#rack .newCover{display:flex;flex-direction:column;justify-content:space-between;align-items:center;white-space:normal;border-radius:7px 3px 2px 7px;padding:15px 10px 14px 17px;font:16px Georgia;color:#fff1c5;background:linear-gradient(90deg,#0007,transparent 5%,#fff2 8%,#0005 11%,transparent 13%,#fff1 80%,#0002),var(--cover);border:1px solid #18081166;outline:1px solid #deb77399;outline-offset:-7px;cursor:pointer}
+#rack .coverFace{width:100%;height:100%}
+#rack .coverFace small,#rack .coverFace span{color:#f6d99d;font:11px system-ui;letter-spacing:1px}
+.coverFace strong{overflow:auto;overflow-wrap:anywhere;line-height:1.2;max-width:100%}
+#rack .bookMenu{position:absolute;top:8px;right:8px;color:#ffedbd;padding:4px;background:transparent;border:none;cursor:pointer}
+#rack .newCover{--cover:#bfa88045;justify-content:center;border:1px dashed #ffe4af88}
+.volume:hover,.newCover:hover{transform:translateY(-6px);transition:transform .2s}
+#pCalc{padding:26px 6px}
+.calcBody{margin:auto;max-width:440px;background:#f7e1ef;border-radius:32px;padding:20px;box-shadow:inset 0 3px #fff9,0 7px #a8789a,0 20px 35px #6435512a;color:#542347}
+.calcBody header{display:flex;align-items:center;gap:10px}
+.calcBody h1{font:700 22px system-ui;flex:1;margin:0}
+.calcBody img{width:52px}
+.calcScreen{background:#eff9e3;border:4px solid #deb9d4;border-radius:20px;margin:14px 0;padding:12px;color:#274938;box-shadow:inset 0 4px 9px #24462424}
+#pCalc input{width:100%;box-sizing:border-box;border:0;background:none;text-align:right;font:600 30px monospace;color:#274938;padding:6px}
+.calcScreen output{display:block;min-height:22px;text-align:right;overflow-wrap:anywhere}
+.calcPad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:14px 0}
+#pCalc button{padding:11px 1px;box-shadow:0 3px #c599b9;font-size:18px}
+#pCalc .mini button,#pCalc header button{font-size:14px;padding:8px 3px}
+#pCalc button:active{transform:translateY(3px);box-shadow:none}
+#pCalc button:nth-child(5n),#pCalc [data-key=AC]{background:#ffcaaf}
+#pCalc [data-key="="]{background:#692954;color:white;grid-column:span 2}
+#pCalc .tape button{display:block;width:100%;overflow-wrap:anywhere;margin:6px 0;font-size:14px}
+#pCalc summary{cursor:pointer}
+@media(max-width:550px){.calcBody{padding:12px}.calcPad{gap:6px}.calcBody img{width:38px}.calcBody h1{font-size:18px}.oak{border-width:6px}.volume,.newCover,.bookShadow{width:42%}}
+

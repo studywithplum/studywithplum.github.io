@@ -6,7 +6,7 @@ const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;'
 const icons={
 "lecture-progress":"M3 19h18M5 15l5-5 4 3 6-8M15 5h5v5",
 campus:'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v9',
-accounting:'M3 4h18v16H3z M3 9h18 M12 9v11 M6 13h3 M15 13h3 M6 16h3',scenario:'M4 3h16v18H4z M4 9h16M12 9v12M7 13h2m6 0h2M7 17h2m6 0h2',
+topics:'M3 3h18v18H3z M3 12h18 M7 6v6 M10 5v7 M14 6l2 6 M6 16h9 M6 19h9',calculator:'M5 2h14v20H5z M8 5h8v4H8z M8 13h1 M12 13h1 M16 13h1 M8 17h1 M12 17h1 M16 17h1',accounting:'M3 4h18v16H3z M3 9h18 M12 9v11 M6 13h3 M15 13h3 M6 16h3',scenario:'M4 3h16v18H4z M4 9h16M12 9v12M7 13h2m6 0h2M7 17h2m6 0h2',
 questions:'M3 3h18v14H11l-6 4v-4H3z M9 8a3 3 0 1 1 4 3l-1 1m0 2v.2',
 Voice:'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
 definitions:'M6 3h12v18l-6-4-6 4z',
@@ -287,6 +287,8 @@ document.addEventListener('click',async event=>{
  const {id,action:key,go,q,opt}=button.dataset
  if(go&&Object.hasOwn(views,go))return views[go]()
  if(go==='campus')return campus()
+ if(go==='topics')return topicLibrary()
+ if(go==='calculator')return plumCalculator()
  if(go==='accounting')return accountingPage()
  if(go==='scenario')return scenarioPage()
  if(go==='questions')return wall()

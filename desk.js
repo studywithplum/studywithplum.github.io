@@ -118,13 +118,6 @@ function bindDefinitions(){
   newTopic.value=selected
   list()
  }
- $('#openDefTopics').onclick = () => openDefinitionTopics({
-  onCreate:refreshDefinitionTopics,
-  onOpen:id=>{
-   const topic=study.definitionTopics.find(t=>t.id===id)
-   if(topic)showTopicNotebook(topic)
-  }
- })
  $('#saveDef').onclick=()=>{
  if(!area.value.trim())return notify('Paste a definition first.')
  items.unshift({id:crypto.randomUUID(),topic:newTopic.value,text:area.value.trim(),date:dayKey()})
