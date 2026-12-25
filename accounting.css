@@ -43,10 +43,6 @@
 #acDesk #acReview h2{font:600 17px system-ui}
 #acDesk #acReview article{border-left:4px solid #7c5472}
 
-#acDesk .flight{position:relative;height:148px;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse 8% 12% at 20% 76%,white 96%,transparent),radial-gradient(ellipse 11% 15% at 74% 62%,white 96%,transparent),linear-gradient(160deg,#c5e5f6,#fff1d3)}
-#acDesk .flight svg{position:absolute;top:24%;left:50%;width:min(55%,250px);height:auto;transform:translateX(-50%) rotate(-9deg);animation:plumTakeoff 4.2s ease-in-out both}
-@keyframes plumTakeoff{0%{left:-30%;top:64%;transform:translateX(-50%) rotate(0)}70%{left:52%;top:16%}100%{left:50%;top:24%}}
-@media(prefers-reduced-motion:reduce){#acDesk .flight svg{animation:none}}
 
 #acDesk .fsSheet td:last-child{text-align:right;white-space:nowrap}
 #acDesk .fsSheet .fsGroup{background:#f5edf2;color:#662d55;font-weight:bold}
@@ -54,3 +50,21 @@
 #acDesk .fsSheet tr:last-child{background:#e0f1e8;border-bottom:3px double #346551}
 #acDesk #fsForm{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}
 #acDesk #fsForm input{display:block;max-width:100%;padding:8px;border:1px solid #d7c8d3;background:white;color:#352837;border-radius:7px}
+#acDesk .boarding{background:linear-gradient(125deg,#342338,#75425f);padding:clamp(15px,4vw,50px) 5%;overflow:hidden;border-radius:16px}
+#acDesk .ticket{display:flex;max-width:650px;margin:auto;background:linear-gradient(115deg,#fffdf1,#f2eee3);color:#39263e;border-radius:11px;box-shadow:0 15px 28px #14061f66;transform:rotate(-2deg);animation:issuePass .8s ease-out both}
+#acDesk .coupon{position:relative;flex:1;padding:0 0 18px}
+#acDesk .airline{background:#933558;color:#fff;padding:12px 5%;border-radius:11px 0 0;font:bold 12px system-ui;letter-spacing:1px}
+#acDesk .airline span{float:right;font-size:10px}
+#acDesk .itinerary{padding:14px 6%;font:800 clamp(26px,4vw,44px) system-ui}
+#acDesk .itinerary span{color:#a47a54;font-size:.5em}
+#acDesk .ticketMeta{display:flex;gap:9%;padding-left:6%;font:11px monospace}
+#acDesk .ticketMeta b{display:block;font:700 15px system-ui}
+#acDesk .stub{border-left:2px dashed #b8a99d;width:21%;display:grid;justify-items:center;align-content:center;gap:7px;font:12px monospace}
+#acDesk .bars{width:75%;height:64px;background:repeating-linear-gradient(90deg,#281a33 0 2px,transparent 2px 4px,#281a33 4px 5px,transparent 5px 7px,#281a33 7px 11px,transparent 11px 14px)}
+#acDesk .stamp{position:absolute;right:3%;bottom:14%;border:5px double #147456;border-radius:8px;padding:5px;color:#147456;text-align:center;font:900 clamp(14px,2vw,24px)/1 monospace;transform:rotate(-14deg);mix-blend-mode:multiply;animation:inkPass 1.65s both}
+#acDesk .stamp em{font:700 10px monospace;letter-spacing:1px}
+@keyframes issuePass{from{transform:translate(-110%,45%) rotate(-14deg);opacity:0}75%{transform:translate(2%,0) rotate(1deg)}}
+@keyframes inkPass{0%,60%{opacity:0;transform:scale(3) rotate(-28deg)}75%{opacity:.95;transform:scale(.91) rotate(-14deg)}83%{transform:scale(1.07) rotate(-14deg)}100%{opacity:.89}}
+@media(max-width:650px){#acDesk .airline span{display:none}#acDesk .ticketMeta{gap:5%}#acDesk .stamp{bottom:43%;right:1%;font-size:12px;background:#fffdf1;mix-blend-mode:normal}#acDesk .itinerary span{font-size:0}#acDesk .stub{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#acDesk .ticket,#acDesk .stamp{animation:none}}
+

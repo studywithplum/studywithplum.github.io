@@ -16,8 +16,8 @@ function accountingPage(){
  if(name==='Purchases')return 'Expense'
   return ({Capital:'Equity',Sales:'Income','Purchase returns':'Contra-purchases'})[name]||'Liability · payable'
  }
- const money=n=>book===2&&tab<5?r.fmt(Math.abs(n)):'$'+Math.abs(n).toLocaleString('en-US'), letter=i=>book===2?posted[i].ref:String.fromCharCode(65+i)
- const tabs=['Double entries','T-accounts','Trial balance','Income statement','Statement of financial position','AE / LIC','Returns','Discounts','Find the error']
+ const money=n=>book===2&&tab<6?r.fmt(Math.abs(n)):'$'+Math.abs(n).toLocaleString('en-US'), letter=i=>book===2?posted[i].ref:String.fromCharCode(65+i)
+ const tabs=['Double entries','T-accounts','Trial balance','Income statement','Statement of financial position','Statement of cash flows','AE / LIC','Returns','Discounts','Find the error']
  let tab=-1,book=2,count=0,focus=''
  const row=(...cols)=>'<tr>'+cols.map(c=>'<td>'+c+'</td>').join('')+'</tr>'
  const table=(heads,body,cls='')=>'<div class="acScroll"><table class="'+cls+'"><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
@@ -102,14 +102,88 @@ function accountingPage(){
  const position=section('Non-current assets')+detail(fixed)+subtotal('Total non-current assets',sum(fixed))+section('Current assets')+detail(current)+subtotal('Total current assets',sum(current))+subtotal('Total assets',assets)+
  section('Equity')+line(company?'Share capital':'Opening capital and contributions',capital)+line('Profit / (loss) for the period',profit)+opt(company?'Less dividends':'Less drawings',-draw)+subtotal('Total equity',equity)+
  section('Non-current liabilities')+detail(long)+subtotal('Total non-current liabilities',sum(long))+section('Current liabilities')+detail(short)+subtotal('Total current liabilities',sum(short))+subtotal('Total equity and liabilities',equity+liabilities)
- function view(isPosition){
- const heading=isPosition?'Statement of financial position':'Statement of profit or loss'
+ // Direct method for a trading business. All amounts are integer minor units.
+ const buckets=[new Map(),new Map(),new Map()]
+ let startCash=0,unresolved=0,transfers=0,noncash=0,started=false
+ const cashNames=['Cash','Bank']
+ const ppe=['Motor vehicles','Equipment','Machinery','Furniture','Premises','Fixtures']
+ const lines=books[book].slice(0,count)
+ const trace=[],reviews=[]
+ state.cashChoices??={}
+ function include(i,category,label,v){
+ const group=buckets[category]
+ group.set(label,(group.get(label)||0)+v)
+ trace.push(row(letter(i),label,showAmount(v)))
+ }
+ let assetCredit=false
+ lines.forEach(([title,...pairs],i)=>{
+ const tx=mine?source[i]:null
+ const amounts=new Map()
+ for(let j=0;j<pairs.length;j+=2)amounts.set(pairs[j],(amounts.get(pairs[j])||0)+Math.round(pairs[j+1]*(mine?1:100)))
+ const has=a=>amounts.has(a)
+ const cash=(amounts.get('Cash')||0)+(amounts.get('Bank')||0)
+ const other=[...amounts.keys()].filter(a=>!cashNames.includes(a))
+ const asset=other.some(a=>ppe.includes(a))
+ if(tx?.open||/^opening (cash|bank|balance)/i.test(title)){
+ if(started)warn(5,letter(i)+' · Put opening balances before transactions.')
+ startCash+=cash
+ return
+ }
+ started=true
+ if(!cash){
+ if(has('Cash')&&has('Bank'))transfers++
+ else noncash++
+ if(asset&&other.some(a=>kind(a)==='L'))assetCredit=true
+ return
+ }
+ const incoming=cash>0
+ const payment=other.some(a=>kind(a)==='L'&&!['Loan','Sales tax'].includes(a))
+ const choices=[]
+ function pick(c,label){choices.push([c,label])}
+ if(asset)pick(1,incoming?'Proceeds from disposal of property, plant and equipment':'Purchase of property, plant and equipment')
+ if(has('Interest income'))pick(1,'Interest received')
+ if(has('Interest expense'))pick(2,'Interest paid')
+ if(has('Loan'))pick(2,incoming?'Proceeds from borrowings':'Repayment of borrowings')
+ if(has('Capital')||has('Share capital'))pick(2,company?'Proceeds from issue of shares':'Capital introduced')
+ if(has('Drawings')||has('Dividends'))pick(2,company?'Dividends paid':'Owner drawings')
+ if(!choices.length){
+ if(has('Sales')||has('Trade receivables')||has('Sales returns'))pick(0,incoming?'Cash received from customers':'Refunds to customers')
+ else if(has('Purchases')||has('Trade payables')||has('Inventory')||has('Purchase returns')||payment&&!incoming)pick(0,incoming?'Refunds from suppliers':'Payments to suppliers')
+ else if(has('Wages')||has('Salaries'))pick(0,'Payments to employees')
+ else if(has('Sales tax'))pick(0,incoming?'Sales tax recovered':'Sales tax paid')
+ else pick(0,incoming?'Other operating receipts':'Other operating payments')
+ }
+ const mixed=choices.length>1||!other.length||choices[0][0]!==0&&other.some(a=>!ppe.includes(a)&&!['Interest income','Interest expense','Loan','Capital','Share capital','Drawings','Dividends','Sales tax'].includes(a))
+ if(mixed||assetCredit&&payment&&!incoming&&!asset&&!/wages|salaries/i.test(title)){
+ const key=JSON.stringify([book,i,title,pairs])
+ if(!mixed){
+ const selected=state.cashChoices[key]
+ reviews.push({key,ref:letter(i),selected})
+ if(selected==='asset')return include(i,1,'Purchase of property, plant and equipment',cash)
+ if(selected==='trade')return include(i,0,'Payments to suppliers',cash)
+ }
+ unresolved+=cash
+ warn(5,letter(i)+' · '+(mixed?'Split the different cash activities into separate journal entries.':'Confirm whether this payment settles an asset purchase. Choose its category below the statement.'))
+ trace.push(row(letter(i),'Needs review',showAmount(cash)))
+ }else include(i,...choices[0],cash)
+ })
+ const net=buckets.map(g=>[...g.values()].reduce((s,x)=>s+x,0))
+ const movement=net.reduce((s,n)=>s+n,0)
+ const closingCash=val('Cash')+val('Bank')
+ if(!Number.isSafeInteger(movement)||startCash+movement+unresolved!==closingCash)warn(5,'Opening cash plus net movements does not agree with the cash and bank ledgers.')
+ if(val('Bank')<0)notes.push('The cash flow statement assumes the overdraft is repayable on demand and integral to daily cash management.')
+ const flows=['operating','investing','financing'].map((name,i)=>section('Cash flows from '+name+' activities')+detail([...buckets[i]])+subtotal('Net cash '+(net[i]<0?'used in ':'from ')+name+' activities',net[i])).join('')+
+ subtotal('Net increase / (decrease) in cash and cash equivalents',movement)+opt('Unclassified movements · review required',unresolved)+line('Cash and cash equivalents at beginning of period',startCash)+subtotal('Cash and cash equivalents at end of period',closingCash)
+ const flowDetails=reviews.map(({ref,selected},i)=>'<label>'+ref+' · Payment for <select data-flow="'+i+'"><option value="">Choose…</option><option value="asset" '+(selected==='asset'?'selected':'')+'>Fixed asset</option><option value="trade" '+(selected==='trade'?'selected':'')+'>Trading goods</option></select></label>').join('')+'<p>Direct method · Trading business. Interest received is investing. Interest paid and distributions are financing.</p><details><summary>Cash flow details · '+trace.length+' movements</summary>'+table(['Ref','Classification','Amount'],trace.join(''))+'<p>Excluded '+noncash+' non-cash entries and '+transfers+' internal transfers.</p></details>'
+
+ function view(isPosition,cashView=false){
+ const heading=cashView?'Statement of cash flows':isPosition?'Statement of financial position':'Statement of profit or loss'
  const period=isPosition?'As at ':'For the period ended '
  return '<details class="fsSetup"><summary>Statement details</summary><form id="fsForm"><label>Business name <input name="entity" maxlength="80" value="'+esc(options.entity||'')+'"></label><label>Period end <input type="date" name="date" value="'+esc(options.date||'')+'"></label>'+(loan?'<label>Loan due within 12 months <input type="number" min="0" step=".01" name="due" value="'+esc(options.due??'')+'"></label>':'')+'<button type="submit">Apply</button></form></details>'+
- card(esc(options.entity||'Business')+' · '+heading,'<p>'+period+(end||'the last selected transaction')+'</p><table class="fsSheet"><tbody>'+(isPosition?position:pnl)+'</tbody></table>')+
+ card(esc(options.entity||'Business')+' · '+heading,'<p>'+period+(end||'the last selected transaction')+'</p><table class="fsSheet"><tbody>'+(cashView?flows:isPosition?position:pnl)+'</tbody></table>'+(cashView?flowDetails:''))+
  notes.map(tip).join('')+errors.map(e=>tip(e.text)).join('')+'<button data-tab="2">Review trial balance</button>'
  }
- return {errors,notes,view}
+ return {errors,notes,view,reviews}
  }
 
  function audit(entries,ledger,balances,fs){
@@ -152,21 +226,20 @@ function accountingPage(){
  if(entries.length)problems.push(...fs.errors)
  const ok=ready&&entries.length>0&&!problems.length
  const status=problems.length?problems.length+' to review':ok?'Good to go':'Awaiting entries'
- const path=[[-1,'Scenario'],[-2,'Journal entries'],[0,'Double entries'],[1,'T-accounts'],[2,'Trial balance'],[3,'Income statement'],[4,'Statement of financial position']]
- const plane=`<div class="flight"><svg viewBox="0 0 360 120" width="250" role="img" aria-label="Boeing 747 taking off">
- <path fill="#773464" d="M42 77L7 15H29L88 70M150 62L77 9H99L220 62"/>
- <path fill="#fff" stroke="#512747" stroke-width="2" d="M20 63L232 56Q244 55 255 45Q260 41 273 41H300Q315 41 327 57Q356 65 349 76Q340 89 289 89H112Q67 88 20 63Z"/>
- <path fill="#492741" d="M306 47L318 48L325 56L304 54Z"/>
- <path stroke="#81416c" stroke-width="5" stroke-dasharray="4 6" d="M85 68H300M264 50H298"/>
- <path fill="#ba82aa" stroke="#54224b" stroke-width="2" d="M217 77L112 112H79L150 77M79 76L19 88H4L40 69"/>
- <path fill="#54224b" d="M128 36h26v12h-26zM164 48h25v11h-25z"/>
- <g fill="#663459" stroke="#fff" stroke-width="2"><rect x="113" y="95" width="31" height="16" rx="7"/><rect x="159" y="85" width="36" height="19" rx="8"/></g></svg></div>`
+ const path=[[-1,'Scenario'],[-2,'Journal entries'],[0,'Double entries'],[1,'T-accounts'],[2,'Trial balance'],[3,'Income statement'],[4,'Statement of financial position'],[5,'Statement of cash flows']]
+ const plane=`<div class="boarding"><div class="ticket"><div class="coupon">
+ <div class="airline">✈ &nbsp; PLUM AIR <span>BOARDING PASS</span></div>
+ <div class="itinerary">DR <span>···· ✈ ····</span> CR</div>
+ <div class="ticketMeta"><span>FLIGHT<b>PL 747</b></span><span>GATE<b>FA1</b></span><span>SEAT<b>1A</b></span></div>
+ <div class="stamp">CLEARED<br><em>GOOD TO GO</em></div></div>
+ <div class="stub"><b>PL 747</b><div class="bars"></div><code>${String(postings).padStart(5,'0')}</code></div></div></div>`
+
  return {status,html:'<div class="acBar"><h2>Find the error</h2><button id="acRefresh">↻ Refresh</button></div>'+
  '<article role="status"><small>'+(custom?'MY SCENARIO':'PRACTICE '+(book+1))+' · '+entries.length+' of '+books[book].length+' transactions</small><h2>'+status+'</h2>'+
  (ok?plane+'<p>'+postings+' postings across '+ledger.size+' accounts. Debits and credits agree. Check the original wording for omissions or incorrect account choices.</p>':
  problems.length?problems.map(p=>'<p><button data-tab="'+p.step+'">'+path.find(x=>x[0]===p.step)[1]+' ↗</button> '+esc(p.text)+'</p>').join(''):'<p>Enter a scenario and classify the transactions to run the checks.</p>')+
  (entries.length?fs.notes.map(tip).join(''):'')+'<div class="acTabs">'+path.map(([i,label])=>'<button data-tab="'+i+'">'+label+' ↗</button>').join('')+'</div></article>'+
- '<details><summary>Separate practice question</summary>'+(tab===8?lessons[3]():'')+'</details>'}
+ '<details><summary>Separate practice question</summary>'+(tab===9?lessons[3]():'')+'</details>'}
  }
 
  function render(){
@@ -210,13 +283,13 @@ function accountingPage(){
  '<p>These are interim balances. At year-end, income, expenses and returns close to profit or loss. Select a posting to see its journal entry.</p>'+
  (focus?'<button data-tab="1">← All accounts</button>'+ledgers[[...ledger.keys()].indexOf(focus)]:'<div class="acGrid">'+ledgers.join('')+'</div>'),
  ()=>tip('Take each net balance once, on its <b>b/d side</b>. Leave settled accounts blank. Select an account to edit its source postings. Totals recalculate automatically.')+trial(balances)+'<p>Equal totals check the arithmetic. An omitted transaction, a reversed entry or a posting to the wrong account can still balance.</p>',
- ()=>fs.view(false),()=>fs.view(true),
+ ()=>fs.view(false),()=>fs.view(true),()=>fs.view(false,true),
  ...lessons
  ]
  show('<div id="acDesk"><small>FA1 &nbsp; / &nbsp; RECORDING TRANSACTIONS</small><h1>Accounting</h1><div class="acTabs">'+['Scenario','Journal entries',...tabs].map((s,k)=>{const i=k===0?-1:k===1?-2:k-2;return '<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+s+'</button>'}).join('')+'</div>'+
- (tab===-1?panel():tab===-2?journalView():tab<5?controls+'<p>'+(book===2?'My scenario · '+posted.length+' transactions · Trade balances use control accounts.':book?'A supplier account from purchase to settlement.':'Periodic inventory method.')+'</p>':'')+(tab===8?report.html:tab<0?'':book===2&&tab<5&&!posted.length?tip('Open Scenario to enter or review your transactions. No entries posted.'):views[tab]())+
- (tab!==-1&&tab<5?'<button data-tab="8">Find the error · '+report.status+'</button> ':'')+
- (tab>=0&&tab<4&&count?'<button data-tab="'+(tab+1)+'">Next · '+tabs[tab+1]+' →</button>':'')+'<dialog id="acCorrection"></dialog></div>')
+ (tab===-1?panel():tab===-2?journalView():tab<6?controls+'<p>'+(book===2?'My scenario · '+posted.length+' transactions · Trade balances use control accounts.':book?'A supplier account from purchase to settlement.':'Periodic inventory method.')+'</p>':'')+(tab===9?report.html:tab<0?'':book===2&&tab<6&&!posted.length?tip('Open Scenario to enter or review your transactions. No entries posted.'):views[tab]())+
+ (tab!==-1&&tab<6?'<button data-tab="9">Find the error · '+report.status+'</button> ':'')+
+ (tab>=0&&tab<5&&count?'<button data-tab="'+(tab+1)+'">Next · '+tabs[tab+1]+' →</button>':'')+'<dialog id="acCorrection"></dialog></div>')
  const root=$('#acDesk')
  dialog=$('#acCorrection')
  const form=$('#fsForm')
@@ -224,10 +297,10 @@ function accountingPage(){
  e.preventDefault();state.statements[book]=Object.fromEntries(new FormData(form));persistStudy();render()
  }
  const input=$('#acStory')
- if(tab>=5&&tab!==8){
+ if(tab>=6&&tab!==9){
  const texts=[...root.querySelectorAll('article,p,.acTip,summary,td,h2,mark,b,strong')].flatMap(el=>[...el.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()))
  state.notes??={}
- const saved=state.notes[tab-2]||{}
+ const saved=state.notes[tab-3]||{}
  const edit=document.createElement('button')
  edit.textContent='Edit study text'
  root.querySelector('.acTabs').after(edit)
@@ -238,7 +311,7 @@ function accountingPage(){
  edit.onclick=e=>{
  e.stopPropagation()
  const editing=edit.textContent==='Save text'
- if(editing){state.notes[tab-2]=spans.map(el=>el.innerText);persistStudy()}
+ if(editing){state.notes[tab-3]=spans.map(el=>el.innerText);persistStudy()}
  spans.forEach(el=>el.contentEditable=editing?'false':'plaintext-only')
  edit.textContent=editing?'Edit study text':'Save text'
  }
@@ -259,7 +332,7 @@ function accountingPage(){
  root.onclick=e=>{
  const b=e.target.closest('button')
  if(!b||b.closest('dialog,form'))return
- if(b.id==='acRefresh'||b.dataset.tab==='8'){
+ if(b.id==='acRefresh'||b.dataset.tab==='9'){
  e.stopPropagation()
  if(book===2&&state.raw.trim()){
  const previous=count,all=count===books[2].length
@@ -267,7 +340,7 @@ function accountingPage(){
  if(!all)count=Math.min(previous,count)
  if(!state.ready){state.ready=true;persistStudy()}
  }
- tab=8;focus='';render();return
+ tab=9;focus='';render();return
  }
  if(b.dataset.sample!==undefined)return correct(+b.dataset.sample,true)
  if(b.dataset.tab==='-2'){book=2;focus='';if(state.raw.trim()&&!state.ready)return calculate();tab=-2;return render()}
@@ -275,7 +348,7 @@ function accountingPage(){
  if(b.id==='acRun')return calculate()
  if(b.id==='acExample'&&!input.value.trim()){input.value=example;input.oninput();return calculate()}
  if(b.dataset.tab==='-1'){tab=-1;book=2;count=books[2].length;focus='';return render()}
- if(tab===-1&&Number(b.dataset.tab)<5){
+ if(tab===-1&&Number(b.dataset.tab)<6){
  if(!state.raw.trim()){book=2;count=0}
  else if(!state.ready||!posted.length)return calculate(Number(b.dataset.tab))
  }
@@ -287,6 +360,10 @@ function accountingPage(){
  if(entry!==undefined)$('#ac'+entry).scrollIntoView({block:'center'})
  }
  root.onchange=e=>{
+ if(e.target.dataset.flow!==undefined){
+ state.cashChoices[fs.reviews[Number(e.target.dataset.flow)].key]=e.target.value
+ persistStudy();render();return
+ }
  if(e.target.closest('dialog,form')||e.target.type==='file')return
  if(e.target.id==='acBook'){book=+e.target.value;count=books[book].length}
  else count=+e.target.value+1
