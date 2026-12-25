@@ -47,3 +47,10 @@
 #acDesk .flight svg{position:absolute;top:24%;left:50%;width:min(55%,250px);height:auto;transform:translateX(-50%) rotate(-9deg);animation:plumTakeoff 4.2s ease-in-out both}
 @keyframes plumTakeoff{0%{left:-30%;top:64%;transform:translateX(-50%) rotate(0)}70%{left:52%;top:16%}100%{left:50%;top:24%}}
 @media(prefers-reduced-motion:reduce){#acDesk .flight svg{animation:none}}
+
+#acDesk .fsSheet td:last-child{text-align:right;white-space:nowrap}
+#acDesk .fsSheet .fsGroup{background:#f5edf2;color:#662d55;font-weight:bold}
+#acDesk .fsSheet .fsSum{font-weight:700;color:#175f50;border-top:1px solid #aabeb2}
+#acDesk .fsSheet tr:last-child{background:#e0f1e8;border-bottom:3px double #346551}
+#acDesk #fsForm{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}
+#acDesk #fsForm input{display:block;max-width:100%;padding:8px;border:1px solid #d7c8d3;background:white;color:#352837;border-radius:7px}
