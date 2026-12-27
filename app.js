@@ -289,7 +289,6 @@ document.addEventListener('click',async event=>{
  if(go&&Object.hasOwn(views,go))return views[go]()
  if(go==='campus')return campus()
  if(go==='topics')return topicLibrary()
- if(go==='calculator')return plumCalculator()
  if(go==='accounting')return accountingPage()
  if(go==='scenario')return scenarioPage()
  if(go==='questions')return wall()
@@ -355,7 +354,7 @@ document.addEventListener('paste',event=>{
 })
 async function start(){
  try{
- await initStudy();setupDesk()
+ await initStudy();setupDesk();setupFloatingCalculator()
  courseData=JSON.parse(await native('courseRead').catch(()=>'')||'[]')
  setLock()
  getVoices()

@@ -23,3 +23,20 @@ aside .primary{margin-bottom:10px}aside small{display:block;margin:16px 14px 6px
 #translateRow{margin:14px 0;font-size:14px}
 #timer{position:sticky;top:0;z-index:2;background:#1a4139}
 @media(max-height:740px){aside{padding-top:12px}aside button{padding:6px 11px}aside .brand{font-size:31px;padding-bottom:8px}#timer{margin-top:6px;padding:9px}#recent{max-height:12vh}}
+
+/* Study totals and daily interval log */
+#timer #elapsed{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;margin:3px 0 0;background:transparent;font:750 28px/1.25 -apple-system,system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.6px;cursor:pointer}
+#timer #elapsed::after{content:"›";font-size:21px;opacity:.6}
+#timer #elapsed:hover{color:#80284e}
+#timer #today{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px;font-size:12px;line-height:1.45}
+#weekElapsed,.intervalTotals strong,.intervalRow{font-variant-numeric:tabular-nums}
+#timer .timerhead{letter-spacing:.7px;font-size:10px}
+.narrow #timer #elapsed{font-size:10px;letter-spacing:-.45px;justify-content:center}
+.narrow #timer #elapsed::after,.narrow #timer #today{display:none}
+dialog.timeSheet{max-height:85vh;overflow:auto;padding:clamp(16px,5vw,26px)}
+.timeSheet .intervalTotals{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}
+.intervalTotals>div{padding:12px;background:#f3e6ef;border-radius:12px;color:#642c59}
+.intervalTotals>div:first-child{background:#e5f1eb;color:#245a49}
+.intervalTotals strong{display:block;margin-top:4px;font-size:clamp(16px,4.5vw,21px)}
+.intervalRow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:14px 0;border-bottom:1px solid #eadfda;font-size:14px}
+.intervalRow span{display:block;color:#71636c;margin-top:3px;font-size:12px}

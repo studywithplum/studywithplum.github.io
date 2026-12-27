@@ -316,15 +316,79 @@ function plumMath(raw){
  if(i!==s.length||!Number.isFinite(answer))throw Error('Check the numbers and operators')
  return Number(answer.toPrecision(14))
 }
+function setupFloatingCalculator(){
+ if($('#calcFloat'))return
+ const layer=document.createElement('div')
+ layer.id='calcFloat'
+ layer.innerHTML=`<button type="button" aria-label="Open calculator" aria-haspopup="dialog" title="Calculator · Drag to move or use arrow keys">
+ <svg aria-hidden="true" viewBox="0 0 40 40" width="34" height="34" fill="none">
+ <rect x="6" y="3" width="28" height="35" rx="7" fill="#68305e"/>
+ <rect x="6" y="2" width="28" height="33" rx="7" fill="#ea9ec9" stroke="#68305e" stroke-width="1.5"/>
+ <rect x="10" y="6" width="20" height="10" rx="3" fill="#edffdb" stroke="#68305e"/>
+ <path d="M15 10v1m10-1v1m-7 1q2 3 4 0" stroke="#583049" stroke-width="1.6" stroke-linecap="round"/>
+ <path d="M13 21h.1m6.9 0h.1m6.9 0h.1M13 28h.1m6.9 0h.1" stroke="#fff9eb" stroke-width="5" stroke-linecap="round"/>
+ <circle cx="27" cy="28" r="3" fill="#93406d"/><path d="M25.5 28h3m-1.5-1.5v3" stroke="white" stroke-linecap="round"/></svg></button>`
+ document.body.append(layer)
+ const btn=layer.firstElementChild
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ const pos=study.calcPosition||{x:1,y:1}
+ let drag=null,skip=false
+ function place(){
+  btn.style.left=clamp(pos.x)*Math.max(0,layer.clientWidth-btn.offsetWidth)+'px'
+  btn.style.top=clamp(pos.y)*Math.max(0,layer.clientHeight-btn.offsetHeight)+'px'
+ }
+ function move(dx,dy,x=pos.x,y=pos.y){
+  const rect=layer.getBoundingClientRect(),size=btn.getBoundingClientRect()
+  pos.x=clamp(x+dx/Math.max(1,rect.width-size.width))
+  pos.y=clamp(y+dy/Math.max(1,rect.height-size.height))
+  place()
+ }
+ function remember(){study.calcPosition={...pos};persistStudy()}
+ btn.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  skip=false
+  drag={id:e.pointerId,left:e.clientX,top:e.clientY,...pos}
+  btn.setPointerCapture(e.pointerId)
+ }
+ btn.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const dx=e.clientX-drag.left,dy=e.clientY-drag.top
+  if(!skip&&Math.hypot(dx,dy)<5)return
+  skip=true
+  move(dx,dy,drag.x,drag.y)
+ }
+ btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  drag=null
+  if(skip)remember()
+ }
+ btn.onclick=e=>{if(!skip||!e.detail)plumCalculator();skip=false}
+ btn.onkeydown=e=>{
+  e.stopPropagation()
+  const step={ArrowUp:[0,-18],ArrowDown:[0,18],ArrowLeft:[-18,0],ArrowRight:[18,0]}[e.key]
+  if(step){e.preventDefault();move(...step);remember()}
+ }
+ new ResizeObserver(place).observe(layer)
+ place()
+}
 function plumCalculator(){
- current=null;route='calculator'
+ const existing=$('#calcDialog')
+ if(existing){existing.showModal();return}
+ const dialog=document.createElement('dialog')
+ dialog.id='calcDialog'
+ dialog.setAttribute('aria-label','Calculator')
+ document.body.append(dialog)
+ dialog.onkeydown=e=>e.stopPropagation()
+ dialog.onpaste=e=>e.stopPropagation()
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+
  const buttons=list=>list.split(' ').map(k=>'<button type="button" data-key="'+k+'">'+k+'</button>').join('')
- show(`<section id="pCalc"><div class="calcBody"><header><img src="fruit.png" alt=""><h1>Calculator</h1><button data-key="mode"></button></header>
+ dialog.innerHTML=`<section id="pCalc"><div class="calcBody"><header><img src="fruit.png" alt=""><h1>Calculator</h1><button data-key="mode"></button><button type="button" data-close-calc aria-label="Close calculator">×</button></header>
  <div class="calcScreen"><small></small><input aria-label="Calculation" placeholder="0" autocomplete="off" maxlength="300"><output aria-live="polite"></output></div>
  <div class="calcPad mini">${buttons('MC MR M+ M− Ans')}</div>
  <details><summary>Scientific functions</summary><div class="calcPad mini">${buttons('sin cos tan log ln asin acos atan exp abs π e ^ ! 1/x')}</div></details>
  <div class="calcPad">${buttons('AC ⌫ ( ) ÷ 7 8 9 % × 4 5 6 √ − 1 2 3 x² + ± 0 . =')}</div>
- <details><summary>History</summary><div class="tape"></div></details></div></section>`)
+ <details><summary>History</summary><div class="tape"></div></details></div></section>`
  const root=$('#pCalc'),input=root.querySelector('input'),out=root.querySelector('output'),tape=root.querySelector('.tape')
  let done=false
  function paint(){
@@ -353,10 +417,10 @@ function plumCalculator(){
  preview()
  }catch(e){out.textContent=e.message}
  }
- root.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.past!==undefined){input.value=plumHistory[+b.dataset.past][0];preview()}else press(b.dataset.key)}
+ root.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-close-calc'))return dialog.close();if(b.dataset.past!==undefined){input.value=plumHistory[+b.dataset.past][0];preview()}else press(b.dataset.key)}
  input.oninput=preview
- input.onkeydown=e=>{if(['Enter','=','Escape'].includes(e.key)){e.preventDefault();press(e.key==='Escape'?'AC':'=')}}
- paint();input.focus()
+ input.onkeydown=e=>{if(['Enter','='].includes(e.key)){e.preventDefault();press('=')}}
+ paint();dialog.showModal();if(!matchMedia("(pointer:coarse)").matches)input.focus()
 }
 
 

@@ -24,28 +24,62 @@ async function persistStudy(){
 function daily(key,now=Date.now()){
  const from=+dateAt(key),to=+dateAt(offsetDay(key,1))
  const spans=[...study.entries]
- if(study.since)spans.push({start:study.since,end:now,type:study.state,topic:study.topic,live:true})
- const entries=spans.filter(s=>s.start<to&&s.end>from).map(s=>({...s,start:Math.max(s.start,from),end:Math.min(s.end,to)}))
- const sum=focus=>entries.filter(s=>(s.type==='focus')===focus).reduce((total,s)=>total+Math.max(0,s.end-s.start),0)
- return {entries,focus:sum(true),rest:sum(false)}
+ if(study.since&&study.since<=now)spans.push({start:study.since,end:now,type:study.state,topic:study.topic,live:true})
+ const entries=spans.filter(s=>s.start<to&&s.end>from).map(s=>({...s,start:Math.max(s.start,from),end:Math.min(s.end,to),live:!!s.live&&now<to}))
+ const sum=(...types)=>entries.filter(s=>types.includes(s.type)).reduce((total,s)=>total+Math.max(0,s.end-s.start),0)
+ return {entries,focus:sum('focus'),rest:sum('short','long'),paused:sum('paused')}
 }
 const labelsForTime={focus:'Studying',short:'Short break',long:'Long break',paused:'Paused',idle:'Study timer',ended:'Day complete'}
 function timeButton(id,label){return '<button data-time="'+id+'">'+label+'</button>'}
+function weekFocus(now){
+ const monday=new Date(now)
+ monday.setHours(0,0,0,0)
+ monday.setDate(monday.getDate()-(monday.getDay()+6)%7)
+ const start=+monday
+ const overlap=(a,b)=>Math.max(0,Math.min(now,b)-Math.max(start,a))
+ let result=study.state==='focus'&&study.since?overlap(study.since,now):0
+ for(const span of study.entries)if(span.type==='focus'&&span.end>start)result+=overlap(span.start,span.end)
+ return result
+}
+function showIntervals(){
+ const box=plumSheet(`<button type="button" class="sheetClose" data-dismiss aria-label="Close" autofocus>×</button>
+ <small id="intervalDay"></small><h2 id="sheetHeading">Breaks & pauses</h2>
+ <div class="intervalTotals"><div>Breaks<strong id="breakSum"></strong></div><div>Paused<strong id="pauseSum"></strong></div></div>
+ <div id="intervalRows"></div>`)
+ box.classList.add('timeSheet')
+ tick()
+}
+function updateIntervals(today,total){
+ const rows=$('#intervalRows')
+ if(!rows)return
+ const intervals=total.entries.filter(x=>['paused','short','long'].includes(x.type))
+ const stamp=ms=>new Date(ms).toTimeString().slice(0,8)
+ $('#intervalDay').textContent=dateAt(today).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})
+ $('#breakSum').textContent=duration(total.rest)
+ $('#pauseSum').textContent=duration(total.paused)
+ const html=intervals.reverse().map(x=>`<div class="intervalRow"><div><b>${labelsForTime[x.type]}</b>
+ <span>${stamp(x.start)} – ${x.live?'Now':stamp(x.end)}</span></div><strong>${duration(x.end-x.start)}</strong></div>`).join('')||
+ '<p>No breaks or pauses recorded today.</p>'
+ if(rows.innerHTML!==html)rows.innerHTML=html
+}
+
+
 function drawTimer(){
  const state=study.state
  let controls=timeButton('focus','▶  Start study')
  if(state==='focus') controls=timeButton('paused','Ⅱ   Stop study')
  if(state==='paused')controls=timeButton('short','Short break')+timeButton('long','Long break')+timeButton('focus','Resume')+timeButton('ended','End day')
  if(state==='short'||state==='long')controls=timeButton('focus','Resume study')+timeButton('ended','End day')
- $('#timer').innerHTML='<div class="timerhead">'+labelsForTime[state]+'</div><div id="elapsed"></div><div id="today"></div><div class="timekeys">'+controls+'</div><div id="quietStatus"></div><button id="resumeSlip" title="Where I left off"><span aria-hidden="true">⚑</span> <b>Pick up here</b></button>'
+ $('#timer').innerHTML='<div class="timerhead">Today · '+labelsForTime[state]+'</div><button type="button" id="elapsed" title="Show today’s breaks and pauses" aria-haspopup="dialog"></button><div id="today"><span>This week</span><b id="weekElapsed" title="Monday to now"></b></div><div class="timekeys">'+controls+'</div><div id="quietStatus"></div><button id="resumeSlip" title="Where I left off"><span aria-hidden="true">⚑</span> <b>Pick up here</b></button>'
+ $('#elapsed').onclick=showIntervals
  refreshSlip()
  tick()
 }
 function changeTimer(next){
  const now=Date.now(),prev=study.state
- if(study.since)study.entries.push({type:prev,start:study.since,end:now,topic:study.topic})
+ if(study.since&&now>study.since)study.entries.push({type:prev,start:study.since,end:now,topic:study.topic})
  if(next==='focus')study.topic=current?.title||(['idle','ended'].includes(prev)?'Independent study':study.topic)
- study.since=['focus','short','long'].includes(next)?now:0
+ study.since=['focus','short','long','paused'].includes(next)?now:0
  study.state=next;setLock()
  if(next==='focus'||prev==='focus')quietMode()
  if(next==='ended'){
@@ -61,19 +95,22 @@ function changeTimer(next){
  else if(next==='focus'&&prev!=='focus'&&(study.place?.text||study.place?.nextStep))showSlip('resume')
 }
 function tick(){
- const now=Date.now(),today=dayKey()
+ const now=Date.now(),today=dayKey(new Date(now))
  if(!$('#elapsed'))return
  if(study.state==='ended'&&study.days[today]?.ended===undefined){
  study.state='idle';drawTimer();return
  }
  const total=daily(today,now)
- $('#elapsed').textContent=duration(study.since?now-study.since:total.focus)
- $('#today').textContent=study.since?'Today · '+duration(total.focus)+' study':'Study time today'
+ const elapsed=$('#elapsed')
+ elapsed.textContent=duration(total.focus)
+ elapsed.setAttribute('aria-label','Study today '+elapsed.textContent+'. Show breaks and pauses')
+ $('#weekElapsed').textContent=duration(weekFocus(now))
+ updateIntervals(today,total)
  if(route==='journal'&&$('#focusTotal')){
  const d=daily(journalDate,now)
  $('#focusTotal').textContent=duration(d.focus)
  $('#breakTotal').textContent=duration(d.rest)
- if($('#liveTime'))$('#liveTime').textContent=duration(d.entries.at(-1).end-d.entries.at(-1).start)
+ if($('#liveTime')&&d.entries.length)$('#liveTime').textContent=duration(d.entries.at(-1).end-d.entries.at(-1).start)
  }
 }
 const fields=[['goal','Study goal','What do you want to understand?'],['learned','What I learned','Explain it in your own words…'],['review','Questions & weak spots','What needs another look?'],['next','Next session','Where will you start?']]

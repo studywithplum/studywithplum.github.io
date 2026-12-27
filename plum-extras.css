@@ -289,4 +289,22 @@ button.binMove,.definitionActions button.binMove{color:#a3263e;border-radius:9px
 button.binMove:hover{background:#ffdde3}
 .definitionActions .defBook{display:flex;align-items:center;justify-content:center;width:44px;height:38px}
 @media(max-width:580px){.defs .defFilter #saveDef{flex:1 1 auto}.binRow>div:last-child{width:100%}.binRow button{font-size:13px;padding:8px}.defEntryHead{align-items:start}}
-
+#calcFloat{position:fixed;inset:12px 14px max(16px,env(safe-area-inset-bottom)) 14px;z-index:4050;pointer-events:none}
+#calcFloat button{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;width:46px;height:46px;min-height:0;padding:0;margin:0;background:#fff8ee;border:1px solid #e6c1d7;border-radius:50%;box-shadow:0 4px 12px #56234733,inset 0 -3px #f6e2eb}
+#calcFloat button:active{cursor:grabbing}
+#calcFloat button:hover{background:#ffe9f5}
+#calcFloat svg{pointer-events:none;transform:rotate(-7deg)}
+#calcDialog{margin:auto;border:0;background:#f7e1ef;padding:0;width:min(372px,94%);max-width:94%;max-height:92%;border-radius:26px;box-shadow:0 16px 52px #40173f52;overflow:auto;overscroll-behavior:contain}
+#calcDialog::backdrop{background:#30142d45;backdrop-filter:blur(2px)}
+#calcDialog #pCalc{padding:0}
+#calcDialog .calcBody{box-shadow:none;padding:16px}
+#calcDialog header{gap:7px;flex-wrap:wrap}
+#calcDialog header img{width:36px}
+#calcDialog h1{font-size:19px;letter-spacing:0}
+#calcDialog header button{min-width:39px;padding:6px}
+#calcDialog .calcScreen{margin:12px 0;padding:9px}
+#calcDialog .calcPad{gap:8px;margin:12px 0}
+#calcDialog #pCalc .calcPad button{padding:8px 0;min-width:0}
+#calcDialog #pCalc .mini button{font-size:14px}
+#calcDialog summary{padding:4px 0;font-size:14px}
+@media print{#calcFloat,#calcDialog{display:none}}
