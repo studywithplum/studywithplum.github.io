@@ -91,7 +91,7 @@ function changeTimer(next){
  if(next==='ended'&&route!=='new')journal(dayKey())
  else if(route==='journal')journal(journalDate)
  else if(next==='ended')notify('Day saved. Open Journal to add your reflection.')
- if(prev==='focus'&&next==='paused')showSlip('stop')
+ if((prev==='focus'&&next==='paused')||next==='short'||next==='long'){if(!document.querySelector('#teaBreak[open]'))showTeaBreak()}
  else if(next==='focus'&&prev!=='focus'&&(study.place?.text||study.place?.nextStep))showSlip('resume')
 }
 function tick(){
@@ -161,4 +161,90 @@ async function initStudy(){
  drawTimer()
  setInterval(tick,1000)
  }catch{notify('Unable to load study history.')}
+}
+
+function showTeaBreak(){
+ const box=document.createElement('dialog')
+ box.id='teaBreak'
+ box.setAttribute('aria-labelledby','teaTitle')
+ box.innerHTML=`
+ <div class="teaInner">
+ <button class="teaClose" aria-label="Close and stay on break" autofocus>×</button>
+ <svg viewBox="0 0 480 262" aria-hidden="true">
+ <defs>
+ <linearGradient id="teaSilver"><stop stop-color="#857789"/><stop offset=".29" stop-color="#fffdf0"/><stop offset=".54" stop-color="#bebac2"/><stop offset=".84" stop-color="#73697c"/><stop offset="1" stop-color="#e3d7d2"/></linearGradient>
+ <linearGradient id="teaRose" x2=".2" y2="1"><stop stop-color="#fff1df"/><stop offset=".46" stop-color="#ffa98c"/><stop offset="1" stop-color="#ba5062"/></linearGradient>
+ <linearGradient id="teaNews" x2=".8" y2="1"><stop stop-color="#fffef0"/><stop offset="1" stop-color="#e7c9a6"/></linearGradient>
+ <radialGradient id="teaShadow"><stop stop-color="#29132c" stop-opacity=".48"/><stop offset="1" stop-color="#29132c" stop-opacity="0"/></radialGradient>
+ </defs>
+ <ellipse cx="241" cy="221" rx="228" ry="36" fill="url(#teaShadow)"/>
+ <g stroke="#42293f" stroke-width="3" stroke-linejoin="round">
+ <path d="M391 81 Q467 54 425 156" stroke-width="16" fill="none" stroke-linecap="round"/>
+ <path d="M316 79L271 66 317 130" fill="url(#teaSilver)"/>
+ <path d="M299 75L410 75 389 150H321Z M321 156H389L407 211Q355 230 303 211Z" fill="url(#teaSilver)"/>
+ <path d="M319 78L334 148H350L345 78M334 158L323 214 351 218 350 158" fill="#fff9ea" opacity=".6" stroke="none"/>
+ <path d="M388 78L374 149M374 159L386 215" opacity=".45"/>
+ <rect x="317" y="147" width="76" height="10" rx="5" fill="#493046"/>
+ <path d="M296 76L346 52H362L413 76Z" fill="url(#teaSilver)"/>
+ <path d="M346 53L342 37Q354 31 366 37L362 53Z" fill="#50304a"/>
+ <circle cx="369" cy="177" r="6" fill="#ffcb70"/>
+ <g transform="translate(33 88) rotate(-10 98 67)">
+ <rect y="9" width="191" height="126" rx="6" fill="#bc977f"/>
+ <rect y="5" width="191" height="126" rx="6" fill="#fff2d6"/>
+ <rect width="193" height="126" rx="6" fill="url(#teaNews)"/>
+ <text x="96" y="34" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="28" stroke="none" fill="#48253f">Plum Post</text>
+ <path d="M12 43H180M12 48H180M12 112H178"/>
+ <rect x="13" y="56" width="62" height="48" rx="2" fill="#9e537b" stroke="none"/>
+ <path d="M17 99L40 71 55 90 63 81 73 99" fill="#ffd49d" stroke="none"/>
+ <circle cx="59" cy="66" r="6" fill="#ffead1" stroke="none"/>
+ <path d="M84 59H178M84 68H166M84 77H178M84 86H126M133 86H178M84 95H126M133 95H178M84 103H121M133 103H163" opacity=".72"/>
+ </g>
+ <ellipse cx="238" cy="226" rx="91" ry="18" fill="url(#teaRose)"/>
+ <path d="M291 167C352 141 330 215 285 207" fill="none" stroke-width="15"/>
+ <path d="M291 167C352 141 330 215 285 207" fill="none" stroke="#ffa98c" stroke-width="9"/>
+ <path d="M175 158Q178 237 237 230Q296 237 299 158Z" fill="url(#teaRose)"/>
+ <ellipse cx="237" cy="158" rx="62" ry="14" fill="#ffeedb"/>
+ <ellipse cx="237" cy="161" rx="53" ry="9" fill="#a74820" stroke="#e78f44"/>
+ <path d="M198 160Q214 155 234 156" stroke="#ffd678" fill="none" stroke-linecap="round"/>
+ <path d="M266 160Q289 154 280 189" stroke-width="1.8" fill="none"/>
+ <path d="M280 184L289 190 285 206 269 202 273 187Z" fill="#fbce66" stroke-width="2"/>
+ <path d="M209 191v4M253 191v4M225 196q6 9 12 0" stroke-linecap="round" stroke-width="5" fill="none"/>
+ <path d="M201 201h7M254 201h7" stroke="#d96967" stroke-linecap="round" stroke-width="6"/>
+ </g>
+ <g stroke="#fff9eb" stroke-width="5" stroke-linecap="round" fill="none" class="teaSteam">
+ <path d="M224 135C204 112 245 107 225 81"/><path d="M248 133C234 116 268 109 251 93"/>
+ </g>
+ <path d="M134 29l4 13 12 4-12 4-4 13-4-13-12-4 12-4ZM63 62l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#ffe096"/>
+ </svg>
+ <h2 id="teaTitle"><b></b> on break</h2>
+ <div class="teaState"></div>
+ <div class="teaOptions"><button data-rest="short">Short break</button><button data-rest="long">Long break</button></div>
+ <button class="teaResume">▶ &nbsp; Resume study</button>
+ <div class="teaOptions"><button class="teaNote">Pick up here</button><button class="teaEnd">End day</button></div>
+ </div>`
+ box.querySelector('b').textContent=study.profile?.name?.trim().toUpperCase()||'USER'
+ const update=()=>{
+  box.querySelector('.teaState').textContent=labelsForTime[study.state]+'  ·  '+duration(Math.max(0,Date.now()-study.since))
+  box.querySelectorAll('[data-rest]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.rest===study.state)))
+ }
+ box.onclick=e=>{
+  e.stopPropagation()
+  const btn=e.target.closest('button')
+  if(!btn)return
+  if(btn.dataset.rest){
+   if(study.state!==btn.dataset.rest)changeTimer(btn.dataset.rest)
+   update()
+  }else if(btn.classList.contains('teaNote'))showSlip('stop')
+  else{
+   box.close();box.remove();clearInterval(clockId)
+   if(btn.classList.contains('teaResume'))changeTimer('focus')
+   if(btn.classList.contains('teaEnd'))changeTimer('ended')
+  }
+ }
+ box.onkeydown=e=>e.stopPropagation()
+ document.body.append(box)
+ update()
+ box.showModal()
+ const clockId=setInterval(update,1000)
+ box.onclose=()=>{clearInterval(clockId);box.remove()}
 }

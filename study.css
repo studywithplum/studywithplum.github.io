@@ -40,3 +40,28 @@ dialog.timeSheet{max-height:85vh;overflow:auto;padding:clamp(16px,5vw,26px)}
 .intervalTotals strong{display:block;margin-top:4px;font-size:clamp(16px,4.5vw,21px)}
 .intervalRow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:14px 0;border-bottom:1px solid #eadfda;font-size:14px}
 .intervalRow span{display:block;color:#71636c;margin-top:3px;font-size:12px}
+
+/* Full-window study intermission */
+#teaBreak::backdrop{background:radial-gradient(ellipse at 50% 30%,#875276b8,#25152ce8),#33162f55;-webkit-backdrop-filter:blur(28px) saturate(135%);backdrop-filter:blur(28px) saturate(135%)}
+#teaBreak{position:fixed;inset:0;margin:auto;width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;overflow:auto;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff8e9;text-align:center}
+#teaBreak[open]{display:flex}
+#teaBreak .teaInner{margin:auto;width:min(100%,640px);padding:50px 14px 36px;box-sizing:border-box}
+#teaBreak svg{display:block;width:min(92%,52vh,450px);height:auto;margin:0 auto 13px}
+#teaBreak h2{margin:0;font:italic clamp(29px,5vw,49px)/1.15 Georgia,serif;color:inherit;overflow-wrap:anywhere}
+#teaBreak h2 b{font-style:normal;letter-spacing:.035em}
+#teaBreak .teaState{font:600 14px/1.4 system-ui;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:14px 0 21px;color:#ffe6cf}
+#teaBreak button{color:inherit;background:transparent;display:inline-block;width:auto;border:1px solid transparent;border-radius:30px;margin:0;padding:10px 15px;min-height:44px;font:500 14px system-ui;cursor:pointer;text-align:center}
+#teaBreak .teaOptions{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+#teaBreak .teaClose{position:absolute;right:16px;top:max(12px,env(safe-area-inset-top));font-size:24px;padding:3px;width:44px;background:#ffffff19}
+#teaBreak button[data-rest]{border-color:#ffffff42;background:#ffffff0c}
+#teaBreak button:hover,#teaBreak button[aria-pressed=true]{background:#ffffff30}
+#teaBreak button:focus-visible{outline:2px solid #ffdc93;outline-offset:2px}
+#teaBreak .teaResume{margin:15px 0 7px;background:#fff3dc;color:#48233d;font-weight:700;width:min(265px,95%);padding:15px;box-shadow:0 6px 22px #28102236}
+#teaBreak .teaResume:hover{background:white}
+@media(prefers-reduced-motion:no-preference){
+ #teaBreak .teaInner{animation:teaIn .42s ease-out}
+ #teaBreak .teaSteam path{animation:teaRise 3.1s ease-in-out infinite alternate}
+ #teaBreak .teaSteam path+path{animation-delay:-1.6s}
+ @keyframes teaIn{from{opacity:0;transform:translateY(14px)}}
+ @keyframes teaRise{from{opacity:.85}to{opacity:.23;transform:translate(4px,-13px)}}
+}
